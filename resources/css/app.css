@@ -7,4 +7,15 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+
+    --color-ink: #2E7359;
+    --color-ink-2: #245C47;
+    --color-paper: #f7f5f0;
+    --color-mist: #ede9e0;
+    --color-rule: #dcd6c9;
+    --color-brand: #c62f1f;
+    --color-brand-2: #a82719;
+    --color-gold: #e9a400;
+    --color-sky: #5A9A7F;
 }
