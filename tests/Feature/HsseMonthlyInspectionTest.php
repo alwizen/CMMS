@@ -240,6 +240,33 @@ class HsseMonthlyInspectionTest extends TestCase
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 
+    public function test_index_exposes_regu_and_current_period_meta(): void
+    {
+        $this->generate();
+        $memberA = $this->makeUser('hsse', $this->reguA);
+
+        Sanctum::actingAs($memberA, ['*']);
+
+        $this->getJson('/api/hsse/inspections')
+            ->assertOk()
+            ->assertJsonPath('meta.current_period', now()->format('Y-m'))
+            ->assertJsonPath('meta.regu.id', $this->reguA->id)
+            ->assertJsonPath('meta.regu.name', 'Regu A');
+    }
+
+    public function test_index_meta_regu_is_null_when_user_has_no_regu(): void
+    {
+        $this->generate();
+        $member = $this->makeUser('hsse', null);
+
+        Sanctum::actingAs($member, ['*']);
+
+        $this->getJson('/api/hsse/inspections')
+            ->assertOk()
+            ->assertJsonPath('meta.regu', null)
+            ->assertJsonPath('meta.total', 0);
+    }
+
     public function test_show_exposes_period_flags_for_future_period(): void
     {
         $future = now()->addMonth()->format('Y-m');

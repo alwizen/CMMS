@@ -32,6 +32,9 @@ class HsseInspectionController extends Controller
 
         $inspections = $query->paginate($this->perPage($request));
 
+        $user = $request->user();
+        $regu = $user?->regu;
+
         return response()->json([
             'success' => true,
             'data' => HsseInspectionResource::collection($inspections),
@@ -40,6 +43,11 @@ class HsseInspectionController extends Controller
                 'last_page' => $inspections->lastPage(),
                 'per_page' => $inspections->perPage(),
                 'total' => $inspections->total(),
+                // Konteks untuk aplikasi: periode berjalan & regu user, agar
+                // tampilan kosong bisa dibedakan (belum ada inspection vs
+                // akun belum ditugaskan ke regu).
+                'current_period' => now()->format('Y-m'),
+                'regu' => $regu ? ['id' => $regu->id, 'name' => $regu->name] : null,
             ],
         ]);
     }
