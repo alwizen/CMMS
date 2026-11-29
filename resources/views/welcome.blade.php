@@ -3,48 +3,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ config('app.name', 'Rumat') }} — Sistem Manajemen Pemeliharaan Aset</title>
-    <meta name="description" content="Rumat mengelola jadwal perawatan preventif, work order, dokumen teknis, dan riwayat aset dalam satu sistem terpusat.">
-    <link rel="icon" href="{{ asset('img/logo.svg') }}">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <title>{{ config('app.name', 'Rumat') }} - Sistem Manajemen Pemeliharaan Aset</title>
+    <meta name="description" content="Rumat mengelola jadwal perawatan preventif, work order, housekeeping, inspection HSSE, dokumen teknis, dan riwayat aset dalam satu sistem terpusat.">
+    <link rel="icon" href="{{ asset('img/fav.svg') }}">
 
     @if (file_exists(public_path('build/manifest.json')) || file_exists(public_path('hot')))
         @vite(['resources/css/app.css', 'resources/js/app.js'])
     @endif
 
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'system-ui', 'sans-serif'],
-                        mono: ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
-                    },
-                    colors: {
-                        ink: '#618764',
-                        steel: '#547a58',
-                        graphite: '#4a6b4d',
-                        paper: '#f1f3f5',
-                        rule: '#d5dae0',
-                        amber: '#004236',
-                        signal: '#004236',
-                    }
-                }
-            }
-        }
-    </script>
-
     <style>
         :root { color-scheme: light; }
 
         body {
-            font-family: 'Inter', system-ui, sans-serif;
-            background-color: #f1f3f5;
-            color: #1f3a24;
             -webkit-font-smoothing: antialiased;
+            text-rendering: optimizeLegibility;
         }
 
         .num {
@@ -52,537 +24,850 @@
             font-feature-settings: "tnum";
         }
 
-        .grid-lines {
-            background-image:
-                linear-gradient(to right, rgba(255,255,255,.045) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(255,255,255,.045) 1px, transparent 1px);
-            background-size: 56px 56px;
+        .tab {
+            display: inline-flex;
+            align-items: center;
+            gap: .5rem;
+            min-height: 44px;
+            white-space: nowrap;
+            border: 1px solid var(--color-rule);
+            border-radius: .625rem;
+            padding: .5rem .9rem;
+            font-size: .8125rem;
+            font-weight: 500;
+            color: color-mix(in oklab, var(--color-ink) 70%, transparent);
+            background: #fff;
+            transition: background-color .18s ease, color .18s ease, border-color .18s ease;
         }
 
-        .grid-lines-light {
-            background-image:
-                linear-gradient(to right, rgba(97,135,100,.12) 1px, transparent 1px),
-                linear-gradient(to bottom, rgba(97,135,100,.12) 1px, transparent 1px);
-            background-size: 56px 56px;
+        .tab:hover {
+            border-color: color-mix(in oklab, var(--color-ink) 30%, transparent);
+            color: var(--color-ink);
         }
+
+        .tab[aria-selected="true"] {
+            background: var(--color-ink);
+            border-color: var(--color-ink);
+            color: #fff;
+        }
+
+        .tab .tab-count {
+            font-size: .6875rem;
+            line-height: 1;
+            padding: .2rem .38rem;
+            border-radius: .3rem;
+            background: color-mix(in oklab, var(--color-ink) 7%, transparent);
+            color: color-mix(in oklab, var(--color-ink) 55%, transparent);
+        }
+
+        .tab[aria-selected="true"] .tab-count {
+            background: rgba(255, 255, 255, .16);
+            color: rgba(255, 255, 255, .85);
+        }
+
+        .tab-strip {
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+        .tab-strip::-webkit-scrollbar { display: none; }
 
         .reveal {
             opacity: 0;
-            transform: translateY(10px);
+            transform: translateY(12px);
             transition: opacity .55s ease, transform .55s ease;
         }
 
-        .reveal.active { opacity: 1; transform: translateY(0); }
+        .reveal.is-visible { opacity: 1; transform: translateY(0); }
 
         a, button { -webkit-tap-highlight-color: transparent; }
 
+        :focus-visible {
+            outline: 2px solid var(--color-gold);
+            outline-offset: 3px;
+            border-radius: .25rem;
+        }
+
         @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
             .reveal { opacity: 1; transform: none; transition: none; }
+            * { animation-duration: .001ms !important; transition-duration: .001ms !important; }
         }
     </style>
 </head>
-<body class="bg-paper text-ink">
+<body class="bg-paper font-sans text-ink">
 
-    <header class="absolute inset-x-0 top-0 z-50 bg-transparent text-white">
-        <div class="mx-auto flex max-w-7xl items-center justify-between px-5 py-3 sm:px-8">
-            <a href="/" class="flex items-center">
-                <img
-                    src="{{ asset('img/dk.png') }}"
-                    alt="Rumat"
-                    class="h-11 w-auto object-contain"
-                >
+    @php
+        $moduleGroups = [
+            'maintenance' => [
+                'label' => 'Maintenance',
+                'code' => 'MNT',
+                'intro' => 'Siklus perawatan preventif dan korektif, dari rencana sampai arsip pekerjaan.',
+                'items' => [
+                    ['name' => 'Maintenance Dashboard', 'panel' => 'Admin', 'desc' => 'Ringkasan pekerjaan aktif, work order terlambat, dan status perawatan preventif.'],
+                    ['name' => 'Work Order', 'panel' => 'Admin + Lapangan', 'desc' => 'Penerbitan work order otomatis maupun manual, penugasan koordinator dan teknisi, checklist per aktivitas, serta approval.'],
+                    ['name' => 'Maintenance Request', 'panel' => 'Admin + Lapangan', 'desc' => 'Laporan kerusakan dari lapangan, persetujuan supervisor, dan konversi menjadi work order.'],
+                    ['name' => 'Temuan', 'panel' => 'Admin + Lapangan', 'desc' => 'Temuan hasil checklist work order dengan tingkat keparahan, foto, dan tindak lanjut.'],
+                    ['name' => 'Maintenance History', 'panel' => 'Admin', 'desc' => 'Arsip pekerjaan selesai berisi durasi, temuan, dan tindakan, siap diekspor ke PDF.'],
+                    ['name' => 'Kalender Maintenance', 'panel' => 'Admin + Lapangan', 'desc' => 'Jadwal preventif dan work order dalam tampilan kalender per periode.'],
+                    ['name' => 'Downtime', 'panel' => 'Admin', 'desc' => 'Perhitungan downtime tidak terencana dari waktu laporan sampai work order ditutup.'],
+                ],
+            ],
+            'housekeeping' => [
+                'label' => 'Housekeeping',
+                'code' => 'HSK',
+                'intro' => 'Pekerjaan kebersihan harian per area dan fasilitas, lengkap dengan SLA dan verifikasi.',
+                'items' => [
+                    ['name' => 'Housekeeping Dashboard', 'panel' => 'Admin', 'desc' => 'Progres plan harian, kepatuhan SLA, dan pekerjaan yang menunggu verifikasi supervisor.'],
+                    ['name' => 'Plan Harian', 'panel' => 'Admin + Lapangan', 'desc' => 'Rencana kerja per area dan fasilitas, penugasan manpower, checklist harian, dan verifikasi.'],
+                    ['name' => 'Housekeeping Request', 'panel' => 'Admin + Lapangan', 'desc' => 'Permintaan pekerjaan tambahan dari area dengan alur persetujuan dan penjadwalan.'],
+                    ['name' => 'Master Checklist', 'panel' => 'Admin', 'desc' => 'Daftar item pekerjaan housekeeping per fasilitas sebagai dasar penyusunan plan.'],
+                    ['name' => 'Housekeeping Area', 'panel' => 'Admin', 'desc' => 'Area dan fasilitas beserta batas SLA penyelesaian untuk setiap pekerjaan.'],
+                    ['name' => 'Manpower', 'panel' => 'Admin', 'desc' => 'Data petugas housekeeping dan penugasan pada area yang menjadi tanggung jawabnya.'],
+                    ['name' => 'Report Pekerjaan', 'panel' => 'Admin + Lapangan', 'desc' => 'Rekap pekerjaan housekeeping per periode dan ekspor laporan untuk evaluasi.'],
+                ],
+            ],
+            'hsse' => [
+                'label' => 'HSSE',
+                'code' => 'HSE',
+                'intro' => 'Inspeksi keselamatan bulanan per regu dengan pengisian kondisi awal dan akhir.',
+                'items' => [
+                    ['name' => 'HSSE Dashboard', 'panel' => 'Admin', 'desc' => 'Status inspection bulanan, progres pengisian, dan approval per regu.'],
+                    ['name' => 'Inspection Bulanan', 'panel' => 'Admin + Lapangan', 'desc' => 'Checklist As Found dan As Left, dokumentasi foto, approval SPV, dan persetujuan final FTM.'],
+                    ['name' => 'Equipment HSSE', 'panel' => 'Admin', 'desc' => 'Daftar peralatan keselamatan per area seperti APAR dan hydrant beserta kondisi terakhir.'],
+                    ['name' => 'Tipe Equipment HSSE', 'panel' => 'Admin', 'desc' => 'Master tipe peralatan HSSE dan item checklist yang melekat pada tipe tersebut.'],
+                    ['name' => 'Regu', 'panel' => 'Admin', 'desc' => 'Pengelompokan personel sebagai dasar penilaian inspection bulanan.'],
+                ],
+            ],
+            'performance' => [
+                'label' => 'Performance',
+                'code' => 'KPI',
+                'intro' => 'Pengukuran kinerja gabungan dari data maintenance, housekeeping, dan HSSE.',
+                'items' => [
+                    ['name' => 'KPI Dashboard', 'panel' => 'Admin', 'desc' => 'Skor KPI gabungan per periode dengan rincian capaian tiap metrik dan target.'],
+                    ['name' => 'KPI Metric Settings', 'panel' => 'Admin', 'desc' => 'Pengaturan target, bobot, dan status aktif setiap metrik tanpa mengubah formula dasar.'],
+                ],
+            ],
+            'master' => [
+                'label' => 'Master Data',
+                'code' => 'MST',
+                'intro' => 'Fondasi data aset, area, aktivitas, dan dokumen teknis yang dipakai seluruh modul.',
+                'items' => [
+                    ['name' => 'Company', 'panel' => 'Admin', 'desc' => 'Data perusahaan dan entitas pemilik aset.'],
+                    ['name' => 'Equipment Area', 'panel' => 'Admin', 'desc' => 'Area kerja dengan batas wilayah yang digambar langsung pada peta.'],
+                    ['name' => 'Equipment', 'panel' => 'Admin + Lapangan', 'desc' => 'Registrasi aset dengan tag number, tipe, status operasi, dan tingkat kekritisan.'],
+                    ['name' => 'Equipment Type', 'panel' => 'Admin', 'desc' => 'Master tipe aset sebagai dasar penyusunan aktivitas perawatan.'],
+                    ['name' => 'Maintenance Checklist', 'panel' => 'Admin', 'desc' => 'Master aktivitas per tipe aset beserta satuan dan ambang nilai pengukuran.'],
+                    ['name' => 'Arsip Dokumen', 'panel' => 'Admin + Lapangan', 'desc' => 'Sertifikat, P&ID, manual, dan drawing dengan penomoran otomatis serta pemantauan masa berlaku.'],
+                ],
+            ],
+            'access' => [
+                'label' => 'Akses',
+                'code' => 'ACS',
+                'intro' => 'Pengelolaan pengguna, hak akses, keamanan akun, dan notifikasi.',
+                'items' => [
+                    ['name' => 'Pengguna', 'panel' => 'Admin', 'desc' => 'Akun pengguna, peran, serta undangan bergaya tautan bertanda tangan yang sekali pakai.'],
+                    ['name' => 'Peran & Izin', 'panel' => 'Admin', 'desc' => 'Hak akses per peran untuk panel administrasi dan panel lapangan.'],
+                    ['name' => 'Site Setting', 'panel' => 'Admin', 'desc' => 'Konfigurasi situs dan format penomoran dokumen operasional.'],
+                    ['name' => 'Profil & Keamanan', 'panel' => 'Admin + Lapangan', 'desc' => 'Profil, kata sandi, autentikasi dua faktor, dan token API untuk aplikasi lapangan.'],
+                    ['name' => 'Notifikasi', 'panel' => 'Admin + Lapangan', 'desc' => 'Notifikasi dalam aplikasi dan email untuk approval, jadwal mendatang, dan work order terlambat.'],
+                ],
+            ],
+        ];
+
+        $totalModules = collect($moduleGroups)->sum(fn ($group) => count($group['items']));
+
+        $workflow = [
+            ['step' => '01', 'title' => 'Penjadwalan', 'desc' => 'Rencana perawatan per aset disusun dengan interval harian hingga tahunan, termasuk penyesuaian hari kerja.'],
+            ['step' => '02', 'title' => 'Penerbitan work order', 'desc' => 'Jadwal diterjemahkan menjadi work order dengan checklist, koordinator, dan pelaksana yang ditetapkan.'],
+            ['step' => '03', 'title' => 'Eksekusi lapangan', 'desc' => 'Teknisi memperbarui status, mengisi hasil pemeriksaan, dan mengunggah foto melalui panel lapangan.'],
+            ['step' => '04', 'title' => 'Arsip & evaluasi', 'desc' => 'Work order yang ditutup menjadi riwayat berisi durasi, temuan, dan tindakan, siap diekspor untuk audit.'],
+        ];
+
+        $kpiGroups = [
+            [
+                'label' => 'Maintenance',
+                'note' => 'Per periode work order',
+                'metrics' => [
+                    ['WO Completion Rate', 'WO selesai dibagi seluruh WO yang dikerjakan, tanpa Cancelled.'],
+                    ['On-Time Completion', 'WO selesai tidak melewati akhir hari tanggal mulai.'],
+                    ['Checklist Compliance', 'Item checklist tereksekusi dibagi seluruh item work order.'],
+                    ['Preventive Ratio', 'Porsi work order preventif terhadap seluruh work order.'],
+                    ['WO Terlambat', 'WO belum selesai padahal tanggal mulai sudah lewat.'],
+                    ['WO Expired', 'WO melewati batas masa berlaku dan belum selesai.'],
+                ],
+            ],
+            [
+                'label' => 'Housekeeping',
+                'note' => 'Indoor dan outdoor',
+                'metrics' => [
+                    ['Task Completion Rate', 'Item checklist berstatus selesai dibagi seluruh item pada plan.'],
+                    ['SLA Compliance', 'Plan selesai tidak melewati batas SLA area.'],
+                    ['Plan Consistency / SLA Efficiency', 'Konsistensi hari berplan dan efisiensi waktu penyelesaian terhadap SLA.'],
+                    ['Window Coverage', 'Hari dalam periode yang tercakup plan dibagi jumlah hari periode.'],
+                    ['Dokumentasi Foto', 'Fasilitas berfoto after dibagi seluruh fasilitas terdokumentasi.'],
+                    ['Backlog', 'Task yang masih pending atau berjalan pada plan periode.'],
+                ],
+            ],
+            [
+                'label' => 'HSSE',
+                'note' => 'Bulanan per regu',
+                'metrics' => [
+                    ['Checklist Completion', 'Item inspection terisi As Found dan As Left dibagi seluruh item regu.'],
+                    ['Dokumentasi Foto', 'Item terisi yang memiliki minimal satu foto dibagi seluruh item terisi.'],
+                    ['Temuan Abnormal', 'Item dengan hasil akhir abnormal dibagi item yang terisi.'],
+                    ['Approval Compliance', 'Inspection yang sudah disetujui final FTM dibagi seluruh inspection regu.'],
+                    ['Inspection Belum Final', 'Inspection periode yang masih menunggu persetujuan final.'],
+                ],
+            ],
+        ];
+
+        $specs = [
+            ['label' => 'Akses', 'value' => 'Panel web untuk pengawas, supervisor, dan administrator. Panel lapangan untuk teknisi dan petugas.'],
+            ['label' => 'Autentikasi', 'value' => 'Sesi web untuk panel, token API untuk aplikasi lapangan, dan autentikasi dua faktor opsional.'],
+            ['label' => 'Penomoran', 'value' => 'Format nomor work order, request, plan, schedule, dan dokumen dapat dikonfigurasi.'],
+            ['label' => 'Penjadwalan', 'value' => 'Pembuatan work order otomatis untuk rentang hari kerja yang dapat diatur.'],
+            ['label' => 'Notifikasi', 'value' => 'Notifikasi dalam aplikasi dan email untuk approval, jadwal mendatang, dan work order terlambat.'],
+            ['label' => 'Impor data', 'value' => 'Impor CSV untuk master data aset, area, tipe, dan aktivitas.'],
+            ['label' => 'Keluaran', 'value' => 'Ekspor riwayat perawatan dan laporan pekerjaan ke PDF sesuai filter periode, aset, dan area.'],
+            ['label' => 'Peta', 'value' => 'Batas wilayah area digambar pada peta untuk memudahkan identifikasi lokasi aset.'],
+        ];
+
+        $navLinks = [
+            ['href' => '#modul', 'label' => 'Modul'],
+            ['href' => '#alur', 'label' => 'Alur kerja'],
+            ['href' => '#unduh', 'label' => 'Unduh'],
+            ['href' => '#kpi', 'label' => 'KPI'],
+            ['href' => '#spesifikasi', 'label' => 'Spesifikasi'],
+        ];
+
+        $user = auth()->user();
+        $panelUrl = $user && ! $user->canAccessPanel(\Filament\Facades\Filament::getPanel('admin'))
+            ? '/app'
+            : '/admin';
+
+        $heroSlides = [
+            [
+                'src' => asset('img/hero.webp'),
+                'alt' => 'Teknisi memeriksa aset menggunakan tablet di area kilang',
+                'width' => 1670,
+                'height' => 941,
+                'caption' => 'Pekerjaan lapangan terdokumentasi per aset',
+            ],
+            [
+                'src' => asset('img/bg.webp'),
+                'alt' => 'Petugas memeriksa jalur pipa dan valve di area instalasi',
+                'width' => 1672,
+                'height' => 941,
+                'caption' => 'Perawatan preventif dijalankan sesuai jadwal',
+            ],
+            [
+                'src' => asset('img/ft.webp'),
+                'alt' => 'Deretan tangki penyimpanan di area operasi',
+                'width' => 1672,
+                'height' => 941,
+                'caption' => 'Riwayat perawatan tersimpan untuk audit',
+            ],
+        ];
+    @endphp
+
+    <a href="#modul" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-ink focus:px-4 focus:py-3 focus:text-sm focus:text-white">
+        Lewati ke daftar modul
+    </a>
+
+    <header class="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-5">
+        <div class="mx-auto max-w-7xl overflow-hidden rounded-2xl border border-white/20 bg-white/70 shadow-lg shadow-ink/10 backdrop-blur-xl">
+        <div class="flex h-16 items-center justify-between gap-4 px-5 sm:px-6">
+            <a href="/" class="flex items-center" aria-label="Rumat, kembali ke beranda">
+                <img src="{{ asset('img/lg.png') }}" alt="Rumat" width="513" height="138" class="h-8 w-auto object-contain">
             </a>
 
-            <nav class="hidden items-center gap-8 font-mono text-[11px] uppercase tracking-[0.14em] text-white/50 lg:flex">
-                <a href="#kapabilitas" class="transition-colors hover:text-white">Kapabilitas</a>
-                <a href="#alur" class="transition-colors hover:text-white">Alur kerja</a>
-                <a href="#modul" class="transition-colors hover:text-white">Modul</a>
-                <a href="#spesifikasi" class="transition-colors hover:text-white">Spesifikasi</a>
+            <nav class="hidden items-center gap-7 text-[13px] font-medium text-ink/70 lg:flex" aria-label="Navigasi utama">
+                @foreach ($navLinks as $link)
+                    <a href="{{ $link['href'] }}" class="transition-colors hover:text-ink">{{ $link['label'] }}</a>
+                @endforeach
             </nav>
 
-            <div class="flex items-center gap-2">
-                <a href="/login" class="hidden border border-white/15 px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.12em] text-white/70 transition-colors hover:border-white/30 hover:text-white sm:inline-flex">
-                    Masuk petugas
-                </a>
-                <a href="/admin" class="inline-flex items-center gap-2 bg-white px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-ink transition-colors hover:bg-white/90">
-                    Panel admin
-                    <svg class="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 12h14m0 0l-6-6m6 6l-6 6"/>
-                    </svg>
-                </a>
+            <div class="hidden items-center gap-2 sm:flex">
+                @if ($user)
+                    <a href="{{ $panelUrl }}" class="inline-flex min-h-11 items-center rounded-lg px-3.5 text-[13px] font-semibold text-ink transition-colors hover:bg-mist">
+                        <span class="max-w-[12rem] truncate">{{ $user->name }}</span>
+                    </a>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="inline-flex min-h-11 items-center rounded-lg border border-rule px-3.5 text-[13px] font-medium text-ink/70 transition-colors hover:bg-mist hover:text-ink">
+                            Keluar
+                        </button>
+                    </form>
+                @else
+                    <a href="/login" class="inline-flex min-h-11 items-center rounded-lg px-3.5 text-[13px] font-medium text-ink/70 transition-colors hover:bg-mist hover:text-ink">
+                        Masuk
+                    </a>
+                    <a href="/admin" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-ink-2">
+                        Panel admin
+                    </a>
+                @endif
             </div>
+
+            <button
+                type="button"
+                id="menu-toggle"
+                class="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-rule text-ink transition-colors hover:bg-mist lg:hidden"
+                aria-expanded="false"
+                aria-controls="mobile-menu"
+                aria-label="Buka menu navigasi"
+            >
+                <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/>
+                </svg>
+            </button>
+        </div>
+
+        <div id="mobile-menu" class="hidden border-t border-ink/10 bg-paper/95 backdrop-blur-xl lg:hidden" hidden>
+            <nav class="px-5 py-4 sm:px-6" aria-label="Navigasi seluler">
+                <ul class="grid gap-1">
+                    @foreach ($navLinks as $link)
+                        <li>
+                            <a href="{{ $link['href'] }}" data-menu-link class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-ink/75 transition-colors hover:bg-mist hover:text-ink">
+                                {{ $link['label'] }}
+                            </a>
+                        </li>
+                    @endforeach
+                </ul>
+                <div class="mt-3 grid gap-2 border-t border-rule pt-3 sm:hidden">
+                    @if ($user)
+                        <div class="truncate px-3 py-1.5 text-sm font-semibold text-ink">
+                            {{ $user->name }}
+                        </div>
+                        <a href="{{ $panelUrl }}" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink-2">
+                            Buka panel
+                        </a>
+                        <form method="POST" action="{{ route('logout') }}">
+                            @csrf
+                            <button type="submit" class="inline-flex min-h-11 w-full items-center justify-center rounded-lg border border-rule text-sm font-medium text-ink/75 transition-colors hover:bg-mist">
+                                Keluar
+                            </button>
+                        </form>
+                    @else
+                        <a href="/login" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-rule text-sm font-medium text-ink/75 transition-colors hover:bg-mist">
+                            Masuk petugas
+                        </a>
+                        <a href="/admin" class="inline-flex min-h-11 items-center justify-center rounded-lg bg-ink text-sm font-semibold text-white transition-colors hover:bg-ink-2">
+                            Panel admin
+                        </a>
+                    @endif
+                </div>
+            </nav>
+        </div>
         </div>
     </header>
 
-    <!-- Hero -->
-    <section class="relative flex min-h-[100svh] flex-col justify-center overflow-hidden bg-ink text-white pt-20">
-        {{-- Foto hero tanpa blur: opacity naik dari 30% (kiri) ke 70% (kanan) --}}
-        <div
-            class="absolute inset-0 bg-cover bg-center bg-no-repeat"
-            style="
-                background-image: url('{{ asset('img/bg.webp') }}');
-                opacity: 0.7;
-                -webkit-mask-image: linear-gradient(to right, rgba(0,0,0,0.43) 0%, rgba(0,0,0,1) 100%);
-                mask-image: linear-gradient(to right, rgba(0,0,0,0.43) 0%, rgba(0,0,0,1) 100%);
-            "
-            aria-hidden="true"
-        ></div>
+    <main>
+        <!-- Hero -->
+        <section
+            id="beranda"
+            class="relative isolate flex min-h-[100svh] flex-col justify-end overflow-hidden bg-ink text-white sm:justify-center"
+            aria-roledescription="carousel"
+            aria-label="Sorotan Rumat"
+            data-hero-slider
+        >
+            <div class="absolute inset-0" aria-hidden="true">
+                @foreach ($heroSlides as $slide)
+                    <div
+                        class="absolute inset-0 transition-opacity duration-700 ease-out {{ $loop->first ? 'opacity-100' : 'opacity-0' }}"
+                        data-slide="{{ $loop->index }}"
+                        data-caption="{{ $slide['caption'] }}"
+                    >
+                        <img
+                            src="{{ $slide['src'] }}"
+                            alt=""
+                            width="{{ $slide['width'] }}"
+                            height="{{ $slide['height'] }}"
+                            loading="{{ $loop->first ? 'eager' : 'lazy' }}"
+                            @if ($loop->first) fetchpriority="high" @endif
+                            class="h-full w-full object-cover"
+                        >
+                    </div>
+                @endforeach
 
-        {{-- Scrim agar teks di sisi kiri tetap terbaca di atas foto --}}
-        <div
-            class="absolute inset-0"
-            style="background-image: linear-gradient(to right, rgba(46,70,48,.88) 0%, rgba(46,70,48,.72) 32%, rgba(46,70,48,.35) 52%, rgba(46,70,48,0) 72%);"
-            aria-hidden="true"
-        ></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/90 to-ink/40"></div>
+                <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent"></div>
+            </div>
 
-        <div class="absolute inset-0 grid-lines opacity-40"></div>
-
-        <div class="relative mx-auto w-full max-w-7xl px-5 py-14 sm:px-8 sm:py-16 lg:py-20">
-            <div class="grid gap-12">
-                <div class="reveal active">
-                    <div class="flex items-center gap-3 font-mono text-[10px] uppercase tracking-[0.2em] text-white">
-                        <span class="h-px w-8 bg-amber"></span>
+            <div class="relative mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+                <div class="reveal is-visible max-w-2xl">
+                    <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                        <span class="h-px w-8 bg-gold"></span>
                         <span>Sistem manajemen pemeliharaan aset</span>
                     </div>
 
-                    <h1 class="mt-6 max-w-xl text-[2.1rem] font-semibold leading-[1.14] tracking-[-0.02em] sm:text-[2.7rem] lg:text-[3rem]">
+                    <h1 class="mt-5 text-[2rem] font-semibold leading-[1.12] tracking-[-0.02em] sm:text-[2.6rem] lg:text-[3.05rem]">
                         Kendali penuh atas jadwal, pekerjaan, dan riwayat perawatan aset.
                     </h1>
 
-                    <p class="mt-6 max-w-xl text-[15px] leading-relaxed text-white/60">
+                    <p class="mt-5 text-[15px] leading-relaxed text-white/70">
                         Rumat mencatat siklus perawatan sejak penjadwalan preventif, penerbitan work order,
-                        eksekusi di lapangan, hingga penutupan pekerjaan. Setiap aktivitas tersimpan sebagai
-                        data yang dapat ditelusuri untuk audit dan evaluasi.
+                        eksekusi di lapangan, hingga penutupan pekerjaan. Housekeeping, inspection HSSE, dan
+                        pengukuran KPI berjalan di atas data yang sama.
                     </p>
 
-                    <div class="mt-9 flex flex-wrap items-center gap-3">
-                        <a href="/admin" class="inline-flex items-center gap-2 bg-white px-5 py-2.5 text-[13px] font-semibold text-ink transition-colors hover:bg-white/90">
+                    <div class="mt-8 flex flex-wrap items-center gap-3">
+                        <a href="/login" class="inline-flex min-h-11 items-center gap-2 rounded-lg bg-white px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-white/90">
                             Buka panel administrasi
                         </a>
-                        <a href="#kapabilitas" class="inline-flex items-center gap-2 border border-white/20 px-5 py-2.5 text-[13px] font-medium text-white/75 transition-colors hover:border-white/40 hover:text-white">
-                            Lihat kapabilitas
+                    </div>
+
+                    <ul class="mt-8 flex max-w-xl flex-wrap gap-x-5 gap-y-2 text-[12px] text-white/65">
+                        @foreach (['Preventif & korektif', 'Housekeeping', 'Inspection HSSE', 'KPI & evaluasi', 'Dokumen teknis', 'Downtime tidak terencana'] as $chip)
+                            <li class="flex items-center gap-2">
+                                <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-gold" aria-hidden="true"></span>
+                                {{ $chip }}
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+
+                <div class="mt-9 flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-white/15 pt-5">
+                    <div class="flex items-center gap-1" role="group" aria-label="Indikator foto sorotan">
+                        @foreach ($heroSlides as $slide)
+                            <button
+                                type="button"
+                                data-slide-to="{{ $loop->index }}"
+                                aria-label="Tampilkan foto {{ $loop->iteration }}"
+                                aria-current="{{ $loop->first ? 'true' : 'false' }}"
+                                class="h-11 min-w-6 cursor-pointer px-0.5"
+                            >
+                                <span class="block h-1 w-7 rounded-full bg-white/30 transition-colors" data-dot="{{ $loop->index }}"></span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <p class="text-[11px] uppercase tracking-[0.14em] text-white/60" data-slide-caption>
+                        {{ $heroSlides[0]['caption'] }}
+                    </p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Modul -->
+        <section id="modul" class="border-b border-rule bg-paper scroll-mt-20">
+            <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+                <div class="reveal flex flex-wrap items-end justify-between gap-6">
+                    <div class="max-w-2xl">
+                        <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-2">
+                            <span class="h-px w-6 bg-brand"></span>
+                            01 - Modul
+                        </p>
+                        <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2.1rem]">
+                            {{ $totalModules }} modul, satu alur kerja
+                        </h2>
+                        <p class="mt-3 text-[14px] leading-relaxed text-ink/70">
+                            Seluruh modul operasional tersedia di panel administrasi. Sebagian juga dibuka di
+                            panel lapangan agar teknisi dan petugas bisa bekerja langsung dari lokasi.
+                        </p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-4 text-[12px] text-ink/70">
+                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink" aria-hidden="true"></span> Panel admin</span>
+                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-sky" aria-hidden="true"></span> Panel lapangan</span>
+                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-brand" aria-hidden="true"></span> Keduanya</span>
+                    </div>
+                </div>
+
+                <div class="reveal mt-8">
+                    <div class="tab-strip -mx-1 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist" aria-label="Grup modul">
+                        @foreach ($moduleGroups as $key => $group)
+                            <button
+                                type="button"
+                                class="tab"
+                                role="tab"
+                                id="tab-{{ $key }}"
+                                aria-controls="panel-{{ $key }}"
+                                aria-selected="{{ $loop->first ? 'true' : 'false' }}"
+                                tabindex="{{ $loop->first ? '0' : '-1' }}"
+                                data-tab="{{ $key }}"
+                            >
+                                {{ $group['label'] }}
+                                <span class="tab-count num">{{ count($group['items']) }}</span>
+                            </button>
+                        @endforeach
+                    </div>
+
+                    <div class="mt-6">
+                        @foreach ($moduleGroups as $key => $group)
+                            <div
+                                id="panel-{{ $key }}"
+                                role="tabpanel"
+                                aria-labelledby="tab-{{ $key }}"
+                                data-panel="{{ $key }}"
+                                @if (! $loop->first) hidden @endif
+                            >
+                                <p class="mb-4 max-w-2xl text-[13px] leading-relaxed text-ink/70">{{ $group['intro'] }}</p>
+
+                                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    @foreach ($group['items'] as $item)
+                                        @php
+                                            $badge = match ($item['panel']) {
+                                                'Admin' => 'border-ink/10 bg-ink/[0.06] text-ink/80',
+                                                'Lapangan' => 'border-sky/25 bg-sky/10 text-sky',
+                                                default => 'border-brand/20 bg-brand/10 text-brand-2',
+                                            };
+                                        @endphp
+                                        <article class="flex flex-col rounded-xl border border-rule bg-white p-5 transition-colors hover:border-ink/25">
+                                            <div class="flex items-start justify-between gap-3">
+                                                <h3 class="text-[14px] font-semibold leading-snug">{{ $item['name'] }}</h3>
+                                                <span class="shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] {{ $badge }}">
+                                                    {{ $item['panel'] }}
+                                                </span>
+                                            </div>
+                                            <p class="mt-2 text-[12.5px] leading-relaxed text-ink/70">{{ $item['desc'] }}</p>
+                                        </article>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Alur kerja -->
+        <section id="alur" class="border-b border-rule bg-mist scroll-mt-20">
+            <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+                <div class="reveal grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-14">
+                    <div>
+                        <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-2">
+                            <span class="h-px w-6 bg-brand"></span>
+                            02 - Alur kerja
+                        </p>
+                        <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2.1rem]">
+                            Empat tahap yang saling terhubung
+                        </h2>
+                    </div>
+                    <p class="max-w-xl text-[14px] leading-relaxed text-ink/70">
+                        Hasil setiap tahap menjadi masukan bagi tahap berikutnya, sehingga tidak ada pekerjaan
+                        yang terputus tanpa catatan. Riwayatnya dapat ditelusuri kembali kapan saja.
+                    </p>
+                </div>
+
+                <ol class="reveal mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+                    @foreach ($workflow as $step)
+                        <li class="relative flex flex-col rounded-xl border border-rule bg-paper p-5">
+                            <div class="flex items-center justify-between">
+                                <span class="num text-[2rem] font-semibold leading-none tracking-[-0.03em] text-brand">{{ $step['step'] }}</span>
+                                <span class="h-2 w-2 rounded-full bg-gold" aria-hidden="true"></span>
+                            </div>
+                            <h3 class="mt-4 text-[14px] font-semibold">{{ $step['title'] }}</h3>
+                            <p class="mt-2 text-[12.5px] leading-relaxed text-ink/70">{{ $step['desc'] }}</p>
+                        </li>
+                    @endforeach
+                </ol>
+            </div>
+        </section>
+
+        <!-- Unduh -->
+        <section id="unduh" class="relative overflow-hidden border-b border-rule bg-ink text-white scroll-mt-20">
+            <img
+                src="{{ asset('img/ft.webp') }}"
+                alt=""
+                width="1672"
+                height="941"
+                loading="lazy"
+                class="absolute inset-0 h-full w-full object-cover opacity-25"
+                aria-hidden="true"
+            >
+            <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/90 to-ink/60" aria-hidden="true"></div>
+
+            <div class="relative mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+                <div class="reveal flex flex-col gap-7 lg:flex-row lg:items-center lg:justify-between">
+                    <div class="max-w-xl">
+                        <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
+                            <span class="h-px w-6 bg-gold"></span>
+                            03 - Unduh
+                        </p>
+                        <h2 class="mt-4 text-[1.6rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[1.9rem]">
+                            Unduh aplikasi lapangan Rumat.
+                        </h2>
+                        <p class="mt-3 text-[14px] leading-relaxed text-white/65">
+                            Pasang aplikasi di perangkat Android untuk mengisi checklist, mencatat temuan,
+                            dan mengunggah foto langsung dari lokasi kerja.
+                        </p>
+                    </div>
+
+                    <div class="flex flex-col gap-2.5 sm:flex-row">
+                        <a
+                            href="https://bit.ly/4zTQkuJ"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex min-h-11 items-center justify-center gap-2 rounded-lg bg-white px-5 text-[13px] font-semibold text-ink transition-colors hover:bg-white/90"
+                        >
+                            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v11m0 0 4-4m-4 4-4-4M5 19h14"/>
+                            </svg>
+                            Unduh aplikasi (APK)
+                        </a>
+                        <a href="/login" class="inline-flex min-h-11 items-center justify-center rounded-lg border border-white/25 px-5 text-[13px] font-medium text-white transition-colors hover:border-white/50">
+                            Masuk sebagai petugas
                         </a>
                     </div>
                 </div>
             </div>
-        </div>
-    </section>
+        </section>
 
-    <!-- Kapabilitas -->
-    <section id="kapabilitas" class="border-b border-rule">
-        <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-            <div class="reveal grid gap-10 lg:grid-cols-[0.75fr_1.25fr] lg:gap-16">
-                <div>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-amber">01 — Kapabilitas</p>
-                    <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2rem]">
-                        Cakupan fungsi sistem
-                    </h2>
-                    <p class="mt-3 max-w-md text-[14px] leading-relaxed text-ink/60">
-                        Seluruh fungsi berikut tersedia dalam satu basis data terpusat, dengan hak akses
-                        yang dibedakan menurut peran pengguna.
+        <!-- KPI -->
+        <section id="kpi" class="border-b border-rule bg-paper scroll-mt-20">
+            <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+                <div class="reveal grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-end lg:gap-14">
+                    <div>
+                        <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-2">
+                            <span class="h-px w-6 bg-brand"></span>
+                            04 - Pengukuran
+                        </p>
+                        <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2.1rem]">
+                            Kinerja diukur dari data kerja
+                        </h2>
+                    </div>
+                    <p class="max-w-xl text-[14px] leading-relaxed text-ink/70">
+                        Metrik dihitung dari pekerjaan yang benar-benar tercatat, bukan dari input manual terpisah.
+                        Target dan bobot tiap metrik dapat disesuaikan tanpa mengubah formula dasarnya.
                     </p>
                 </div>
 
-                <div class="reveal divide-y divide-rule border-y border-rule">
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Aset &amp; lokasi</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Struktur company, area, dan aset dengan nomor tag unik. Batas wilayah area digambar
-                            pada peta untuk mempermudah identifikasi lokasi.
+                <div class="reveal mt-10 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    @foreach ($kpiGroups as $group)
+                        <article class="rounded-xl border border-rule bg-white p-5">
+                            <div class="flex items-baseline justify-between gap-3 border-b border-rule pb-3">
+                                <h3 class="text-[14px] font-semibold">{{ $group['label'] }}</h3>
+                                <span class="text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink/70">{{ $group['note'] }}</span>
+                            </div>
+                            <dl class="mt-3 grid gap-3">
+                                @foreach ($group['metrics'] as [$metric, $desc])
+                                    <div>
+                                        <dt class="text-[12.5px] font-semibold text-ink/85">{{ $metric }}</dt>
+                                        <dd class="mt-0.5 text-[11.5px] leading-relaxed text-ink/70">{{ $desc }}</dd>
+                                    </div>
+                                @endforeach
+                            </dl>
+                        </article>
+                    @endforeach
+                </div>
+            </div>
+        </section>
+
+        <!-- Spesifikasi -->
+        <section id="spesifikasi" class="border-b border-rule bg-mist scroll-mt-20">
+            <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
+                <div class="reveal grid gap-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-14">
+                    <div>
+                        <p class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-brand-2">
+                            <span class="h-px w-6 bg-brand"></span>
+                            05 - Spesifikasi
+                        </p>
+                        <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2.1rem]">
+                            Ketentuan teknis
+                        </h2>
+                        <p class="mt-3 max-w-md text-[14px] leading-relaxed text-ink/70">
+                            Konfigurasi yang mengikuti cara kerja tim, bukan sebaliknya. Data master dapat
+                            diimpor bertahap dan modul lain diaktifkan sesuai kebutuhan.
                         </p>
                     </div>
 
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Perawatan preventif</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Rencana perawatan per aset dengan interval harian hingga tahunan, dilengkapi daftar
-                            aktivitas dan nilai ambang untuk aktivitas pengukuran.
-                        </p>
-                    </div>
-
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Work order</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Penerbitan work order otomatis dari jadwal maupun manual, penugasan koordinator dan
-                            pelaksana, serta pencatatan hasil per item pekerjaan.
-                        </p>
-                    </div>
-
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Pelaporan kerusakan</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Pelaporan gangguan oleh pengawas, proses persetujuan oleh supervisor, dan konversi
-                            menjadi work order dengan checklist yang ditentukan saat persetujuan.
-                        </p>
-                    </div>
-
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Dokumen teknis</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Penyimpanan sertifikat, P&amp;ID, manual, drawing, dan prosedur dengan penomoran otomatis
-                            serta pemantauan masa berlaku dokumen.
-                        </p>
-                    </div>
-
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Downtime &amp; meter</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Perhitungan downtime tidak terencana dari waktu laporan hingga penutupan work order,
-                            disertai pencatatan pembacaan meter per aset.
-                        </p>
-                    </div>
-
-                    <div class="grid gap-2 py-4 sm:grid-cols-[180px_1fr] sm:gap-6">
-                        <h3 class="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/45">Pelaporan &amp; audit</h3>
-                        <p class="text-[13px] leading-relaxed text-ink/70">
-                            Riwayat perawatan tersimpan permanen dan dapat diekspor ke PDF untuk keperluan audit
-                            internal maupun pelaporan manajemen.
-                        </p>
-                    </div>
+                    <dl class="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+                        @foreach ($specs as $spec)
+                            <div class="border-t border-rule pt-3">
+                                <dt class="text-[11px] font-semibold uppercase tracking-[0.1em] text-ink/70">{{ $spec['label'] }}</dt>
+                                <dd class="mt-1.5 text-[13px] leading-relaxed text-ink/75">{{ $spec['value'] }}</dd>
+                            </div>
+                        @endforeach
+                    </dl>
                 </div>
             </div>
-        </div>
-    </section>
-
-    <!-- Alur -->
-    <section id="alur" class="border-b border-rule bg-white">
-        <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-            <div class="reveal max-w-2xl">
-                <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-amber">02 — Alur kerja</p>
-                <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2rem]">
-                    Empat tahap yang saling terhubung
-                </h2>
-                <p class="mt-3 text-[14px] leading-relaxed text-ink/60">
-                    Hasil setiap tahap menjadi masukan bagi tahap berikutnya, sehingga tidak ada pekerjaan
-                    yang terputus tanpa catatan.
-                </p>
-            </div>
-
-            <div class="reveal mt-10 grid gap-px bg-rule sm:grid-cols-2 lg:grid-cols-4">
-                <div class="bg-white p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/35">Tahap 01</span>
-                        <span class="h-1.5 w-1.5 bg-amber"></span>
-                    </div>
-                    <h3 class="mt-3 text-[14px] font-semibold">Penjadwalan</h3>
-                    <p class="mt-1.5 text-[13px] leading-relaxed text-ink/60">
-                        Rencana perawatan disusun per aset. Jadwal dibuat untuk 12 bulan ke depan dengan
-                        penyesuaian hari kerja.
-                    </p>
-                </div>
-
-                <div class="bg-white p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/35">Tahap 02</span>
-                        <span class="h-1.5 w-1.5 bg-ink/20"></span>
-                    </div>
-                    <h3 class="mt-3 text-[14px] font-semibold">Penerbitan work order</h3>
-                    <p class="mt-1.5 text-[13px] leading-relaxed text-ink/60">
-                        Jadwal diterjemahkan menjadi work order dengan checklist per aktivitas, koordinator,
-                        dan pelaksana yang ditetapkan.
-                    </p>
-                </div>
-
-                <div class="bg-white p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/35">Tahap 03</span>
-                        <span class="h-1.5 w-1.5 bg-ink/20"></span>
-                    </div>
-                    <h3 class="mt-3 text-[14px] font-semibold">Eksekusi lapangan</h3>
-                    <p class="mt-1.5 text-[13px] leading-relaxed text-ink/60">
-                        Teknisi memperbarui status pekerjaan, mengisi hasil pemeriksaan, dan melampirkan
-                        dokumentasi foto melalui aplikasi Android.
-                    </p>
-                </div>
-
-                <div class="bg-white p-5">
-                    <div class="flex items-center justify-between">
-                        <span class="font-mono text-[10px] uppercase tracking-[0.14em] text-ink/35">Tahap 04</span>
-                        <span class="h-1.5 w-1.5 bg-ink/20"></span>
-                    </div>
-                    <h3 class="mt-3 text-[14px] font-semibold">Arsip &amp; evaluasi</h3>
-                    <p class="mt-1.5 text-[13px] leading-relaxed text-ink/60">
-                        Work order yang ditutup menjadi riwayat tetap berisi durasi, temuan, tindakan, dan
-                        pelaksana untuk keperluan evaluasi.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Modul -->
-    <section id="modul" class="border-b border-rule">
-        <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-            <div class="reveal flex flex-wrap items-end justify-between gap-6">
-                <div class="max-w-2xl">
-                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-amber">03 — Modul</p>
-                    <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2rem]">
-                        Modul yang tersedia
-                    </h2>
-                </div>
-                <p class="max-w-sm text-[13px] leading-relaxed text-ink/55">
-                    Daftar modul operasional yang digunakan harian oleh pengawas, supervisor, dan teknisi.
-                </p>
-            </div>
-
-            <div class="reveal mt-10 grid gap-px border border-rule bg-rule sm:grid-cols-2 lg:grid-cols-3">
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Company &amp; Area</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-01</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Data perusahaan, area kerja, dan batas wilayah pada peta.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Equipment</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-02</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Registrasi aset, tipe, status operasi, dan tingkat kekritisan.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Activities</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-03</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Master aktivitas per tipe aset beserta satuan dan ambang nilai.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Maintenance Plan</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-04</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Rencana preventif dengan interval dan daftar aktivitas.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Schedule</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-05</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Jadwal terjadwal otomatis dan penyesuaian hari kerja.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Work Order</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-06</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Penugasan, checklist, status pekerjaan, dan dokumentasi.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Maintenance Request</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-07</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Pelaporan kerusakan dan proses persetujuan supervisor.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Maintenance History</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-08</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Riwayat pekerjaan selesai dan ekspor laporan PDF.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Meter Log</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-09</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Pembacaan meter per aset sebagai dasar perawatan kondisi.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Documents</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-10</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Dokumen teknis dengan kategori dan masa berlaku.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Downtime</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-11</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Laporan downtime tidak terencana per aset dan periode.</p>
-                </div>
-
-                <div class="bg-paper p-5">
-                    <div class="flex items-baseline justify-between">
-                        <h3 class="text-[13px] font-semibold">Users &amp; Roles</h3>
-                        <span class="font-mono text-[10px] text-ink/30">M-12</span>
-                    </div>
-                    <p class="mt-1.5 text-[12px] leading-relaxed text-ink/60">Pengelolaan pengguna dan hak akses per peran.</p>
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Spesifikasi -->
-    <section id="spesifikasi" class="border-b border-rule bg-ink text-white">
-        <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8 sm:py-16">
-            <div class="reveal grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
-                <div>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.2em] text-amber">04 — Spesifikasi</p>
-                    <h2 class="mt-4 text-[1.7rem] font-semibold leading-tight tracking-[-0.01em] sm:text-[2rem]">
-                        Ketentuan teknis
-                    </h2>
-                </div>
-
-                <dl class="divide-y divide-white/10 border-y border-white/10">
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Akses</dt>
-                        <dd class="text-[13px] text-white/75">Panel web untuk pengawas, supervisor, dan administrator. Aplikasi Android untuk teknisi lapangan.</dd>
-                    </div>
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Autentikasi</dt>
-                        <dd class="text-[13px] text-white/75">Token API untuk aplikasi mobile, sesi web untuk panel administrasi.</dd>
-                    </div>
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Penomoran</dt>
-                        <dd class="text-[13px] text-white/75">Format nomor work order, plan, schedule, request, dan dokumen dapat dikonfigurasi.</dd>
-                    </div>
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Penjadwalan</dt>
-                        <dd class="text-[13px] text-white/75">Pembuatan work order otomatis untuk rentang hari kerja yang dapat diatur.</dd>
-                    </div>
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Notifikasi</dt>
-                        <dd class="text-[13px] text-white/75">Notifikasi dalam aplikasi dan email untuk persetujuan, jadwal mendatang, dan work order terlambat.</dd>
-                    </div>
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Impor data</dt>
-                        <dd class="text-[13px] text-white/75">Impor CSV untuk master data aset, area, tipe, dan aktivitas.</dd>
-                    </div>
-                    <div class="grid gap-1 py-3.5 sm:grid-cols-[200px_1fr] sm:gap-6">
-                        <dt class="font-mono text-[11px] uppercase tracking-[0.1em] text-white/40">Keluaran</dt>
-                        <dd class="text-[13px] text-white/75">Ekspor riwayat perawatan ke PDF sesuai filter periode, aset, dan area.</dd>
-                    </div>
-                </dl>
-            </div>
-        </div>
-    </section>
-
-    <!-- Penutup -->
-    <section class="border-b border-rule bg-white">
-        <div class="mx-auto max-w-7xl px-5 py-12 sm:px-8 sm:py-14">
-            <div class="reveal flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-                <div>
-                    <h2 class="text-[1.4rem] font-semibold tracking-[-0.01em] sm:text-[1.6rem]">
-                        Implementasi dapat dimulai dari satu area.
-                    </h2>
-                    <p class="mt-2 max-w-xl text-[13px] leading-relaxed text-ink/60">
-                        Data master dapat diimpor bertahap, dan modul lain diaktifkan sesuai kebutuhan operasional.
-                    </p>
-                </div>
-
-                <div class="flex flex-col gap-2.5 sm:flex-row">
-                    <a href="/admin" class="inline-flex items-center justify-center bg-ink px-5 py-2.5 text-[13px] font-semibold text-white transition-colors hover:bg-ink/90">
-                        Buka panel administrasi
-                    </a>
-                    <a href="/login" class="inline-flex items-center justify-center border border-rule px-5 py-2.5 text-[13px] font-medium text-ink/70 transition-colors hover:bg-paper">
-                        Masuk sebagai petugas
-                    </a>
-                </div>
-            </div>
-        </div>
-    </section>
+        </section>
+    </main>
 
     <footer class="bg-ink text-white">
-        <div class="mx-auto max-w-7xl px-5 py-10 sm:px-8">
-            <div class="flex flex-col gap-8 border-b border-white/10 pb-8 md:flex-row md:items-start md:justify-between">
-                <div class="flex items-start gap-3">
-                    {{-- <span class="flex h-8 w-8 items-center justify-center bg-white">
-                        <img src="{{ asset('img/logo.svg') }}" alt="Rumat" class="h-5 w-5 object-contain">
-                    </span> --}}
-                   
+        <div class="mx-auto max-w-7xl px-5 py-12 sm:px-8">
+            <div class="grid gap-10 border-b border-white/10 pb-9 md:grid-cols-[1.4fr_1fr_1fr]">
+                <div>
+                    <img src="{{ asset('img/dk.png') }}" alt="Rumat" width="865" height="288" loading="lazy" class="h-9 w-auto object-contain">
+                    <p class="mt-4 max-w-xs text-[12.5px] leading-relaxed text-white/65">
+                        Seluruh data operasional tersimpan terpusat dan hanya dapat diakses pengguna dengan
+                        peran sesuai kewenangannya.
+                    </p>
                 </div>
 
-                <nav class="flex flex-wrap gap-x-8 gap-y-2 font-mono text-[11px] uppercase tracking-[0.12em] text-white/45">
-                    <a href="#kapabilitas" class="transition-colors hover:text-white">Kapabilitas</a>
-                    <a href="#alur" class="transition-colors hover:text-white">Alur kerja</a>
-                    <a href="#modul" class="transition-colors hover:text-white">Modul</a>
-                    <a href="#spesifikasi" class="transition-colors hover:text-white">Spesifikasi</a>
-                    <a href="/admin" class="transition-colors hover:text-white">Panel</a>
-                </nav>
-            </div>
-
-            <div class="grid gap-8 border-b border-white/10 py-8 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Produk</p>
-                    <ul class="mt-3 space-y-2 text-[12px] text-white/60">
-                        <li><a href="#kapabilitas" class="transition-colors hover:text-white">Kapabilitas</a></li>
-                        <li><a href="#alur" class="transition-colors hover:text-white">Alur kerja</a></li>
-                        <li><a href="#modul" class="transition-colors hover:text-white">Modul</a></li>
+                    <p class="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/60">Modul</p>
+                    <ul class="mt-3 space-y-2 text-[12.5px] text-white/65">
+                        <li><a href="#modul" class="transition-colors hover:text-white">Maintenance</a></li>
+                        <li><a href="#modul" class="transition-colors hover:text-white">Housekeeping</a></li>
+                        <li><a href="#modul" class="transition-colors hover:text-white">HSSE</a></li>
+                        <li><a href="#kpi" class="transition-colors hover:text-white">KPI &amp; evaluasi</a></li>
                         <li><a href="#spesifikasi" class="transition-colors hover:text-white">Spesifikasi</a></li>
                     </ul>
                 </div>
 
                 <div>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Modul inti</p>
-                    <ul class="mt-3 space-y-2 text-[12px] text-white/60">
-                        <li>Perawatan preventif</li>
-                        <li>Work order &amp; checklist</li>
-                        <li>Dokumen teknis</li>
-                        <li>Downtime &amp; meter log</li>
-                    </ul>
-                </div>
-
-                <div>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Akses</p>
-                    <ul class="mt-3 space-y-2 text-[12px] text-white/60">
+                    <p class="text-[10.5px] font-semibold uppercase tracking-[0.14em] text-white/60">Akses</p>
+                    <ul class="mt-3 space-y-2 text-[12.5px] text-white/65">
                         <li><a href="/admin" class="transition-colors hover:text-white">Panel administrasi</a></li>
                         <li><a href="/app" class="transition-colors hover:text-white">Panel lapangan</a></li>
                         <li><a href="/login" class="transition-colors hover:text-white">Masuk petugas</a></li>
-                        <li>Aplikasi Android</li>
+                        <li><a href="#alur" class="transition-colors hover:text-white">Alur kerja</a></li>
+                        <li><a href="#unduh" class="transition-colors hover:text-white">Unduh aplikasi</a></li>
                     </ul>
-                </div>
-
-                <div>
-                    <p class="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">R U M A T</p>
-                    <p class="mt-3 max-w-xs text-[12px] leading-relaxed text-white/50">
-                        Seluruh data operasional tersimpan terpusat dan hanya dapat diakses pengguna
-                        yang memiliki peran sesuai kewenangannya.
-                    </p>
                 </div>
             </div>
 
-            <div class="flex flex-col gap-3 pt-6 font-mono text-[10px] uppercase tracking-[0.12em] text-white/30 sm:flex-row sm:items-center sm:justify-between">
+            <div class="flex flex-col gap-3 pt-6 text-[11px] text-white/60 sm:flex-row sm:items-center sm:justify-between">
                 <p>&copy; {{ date('Y') }} Rumat. Seluruh hak dilindungi.</p>
-                <div class="flex flex-wrap items-center gap-x-5 gap-y-2">
-                    <span>Reliable · Utility · Maintenance · Asset · Tracking</span>
-                    <a href="/" class="transition-colors hover:text-white">Kembali ke atas</a>
-                </div>
+                <a href="/" class="transition-colors hover:text-white">Kembali ke atas</a>
             </div>
         </div>
     </footer>
 
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const items = document.querySelectorAll('.reveal');
+            const menuToggle = document.getElementById('menu-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            const closeMenu = () => {
+                if (!menuToggle || !mobileMenu) return;
+                menuToggle.setAttribute('aria-expanded', 'false');
+                menuToggle.setAttribute('aria-label', 'Buka menu navigasi');
+                mobileMenu.hidden = true;
+                mobileMenu.classList.add('hidden');
+            };
+
+            menuToggle?.addEventListener('click', () => {
+                const open = menuToggle.getAttribute('aria-expanded') === 'true';
+                menuToggle.setAttribute('aria-expanded', open ? 'false' : 'true');
+                menuToggle.setAttribute('aria-label', open ? 'Buka menu navigasi' : 'Tutup menu navigasi');
+                mobileMenu.hidden = open;
+                mobileMenu.classList.toggle('hidden', open);
+            });
+
+            mobileMenu?.querySelectorAll('[data-menu-link], a').forEach((link) => {
+                link.addEventListener('click', closeMenu);
+            });
+
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') closeMenu();
+            });
+
+            window.matchMedia('(min-width: 1024px)').addEventListener('change', (event) => {
+                if (event.matches) closeMenu();
+            });
+
+            const tabs = Array.from(document.querySelectorAll('[data-tab]'));
+            const panels = Array.from(document.querySelectorAll('[data-panel]'));
+
+            const activateTab = (tab, focus = false) => {
+                tabs.forEach((item) => {
+                    const selected = item === tab;
+                    item.setAttribute('aria-selected', selected ? 'true' : 'false');
+                    item.tabIndex = selected ? 0 : -1;
+                });
+
+                panels.forEach((panel) => {
+                    panel.hidden = panel.dataset.panel !== tab.dataset.tab;
+                });
+
+                if (focus) tab.focus();
+            };
+
+            tabs.forEach((tab, index) => {
+                tab.addEventListener('click', () => activateTab(tab));
+                tab.addEventListener('keydown', (event) => {
+                    let next = null;
+                    if (event.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+                    if (event.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+                    if (event.key === 'Home') next = tabs[0];
+                    if (event.key === 'End') next = tabs[tabs.length - 1];
+                    if (next) {
+                        event.preventDefault();
+                        activateTab(next, true);
+                    }
+                });
+            });
+
+            const slider = document.querySelector('[data-hero-slider]');
+
+            if (slider) {
+                const slides = Array.from(slider.querySelectorAll('[data-slide]'));
+                const dots = Array.from(slider.querySelectorAll('[data-slide-to]'));
+                const dotBars = Array.from(slider.querySelectorAll('[data-dot]'));
+                const caption = slider.querySelector('[data-slide-caption]');
+                const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+                let current = 0;
+                let timer = null;
+
+                const render = (next) => {
+                    current = (next + slides.length) % slides.length;
+
+                    slides.forEach((slide, index) => {
+                        slide.classList.toggle('opacity-100', index === current);
+                        slide.classList.toggle('opacity-0', index !== current);
+                    });
+
+                    dots.forEach((dot, index) => dot.setAttribute('aria-current', index === current ? 'true' : 'false'));
+                    dotBars.forEach((bar, index) => {
+                        bar.classList.toggle('bg-white', index === current);
+                        bar.classList.toggle('bg-white/30', index !== current);
+                    });
+
+                    if (caption) caption.textContent = slides[current].dataset.caption ?? '';
+                };
+
+                const stop = () => {
+                    if (timer) {
+                        clearInterval(timer);
+                        timer = null;
+                    }
+                };
+
+                const start = () => {
+                    stop();
+                    if (reduceMotion) return;
+                    timer = setInterval(() => render(current + 1), 6000);
+                };
+
+                dots.forEach((dot, index) => dot.addEventListener('click', () => {
+                    render(index);
+                    start();
+                }));
+
+                slider.addEventListener('mouseenter', stop);
+                slider.addEventListener('mouseleave', start);
+                slider.addEventListener('focusin', stop);
+                slider.addEventListener('focusout', (event) => {
+                    if (!slider.contains(event.relatedTarget)) start();
+                });
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) stop();
+                    else start();
+                });
+
+                start();
+            }
+
+            const revealItems = document.querySelectorAll('.reveal');
 
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-                items.forEach((el) => el.classList.add('active'));
+                revealItems.forEach((el) => el.classList.add('is-visible'));
                 return;
             }
 
             const observer = new IntersectionObserver((entries) => {
                 entries.forEach((entry) => {
                     if (entry.isIntersecting) {
-                        entry.target.classList.add('active');
+                        entry.target.classList.add('is-visible');
                         observer.unobserve(entry.target);
                     }
                 });
             }, { threshold: 0.1, rootMargin: '0px 0px -40px 0px' });
 
-            items.forEach((el) => observer.observe(el));
+            revealItems.forEach((el) => observer.observe(el));
         });
     </script>
 </body>
