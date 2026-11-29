@@ -49,7 +49,7 @@ class AdminPanelProvider extends PanelProvider
             ->viteTheme('resources/css/filament/admin/theme.css')
             ->brandLogo(asset('img/lg.png'))
             ->darkMode(false)
-            ->favicon(asset('img/logo.svg'))
+            ->favicon(asset('img/fav.svg'))
             ->brandLogoHeight('2.8rem')
             ->login(fn() => redirect('/login'))
             ->colors([

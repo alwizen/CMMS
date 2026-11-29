@@ -43,7 +43,7 @@ class AppPanelProvider extends PanelProvider
             // ->profile()
             ->brandLogo(asset('img/lg.png'))
             ->darkMode(false)
-            ->favicon(asset('img/logo.svg'))
+            ->favicon(asset('img/fav.svg'))
             ->brandLogoHeight('2.3em')
             ->login(fn () => redirect('/login'))
             ->colors([
