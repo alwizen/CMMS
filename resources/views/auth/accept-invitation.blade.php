@@ -144,6 +144,44 @@
 
         .control.has-error input { border-color: #e0a39c; }
 
+        .control--password { position: relative; }
+
+        .control--password input { padding-right: 3rem; }
+
+        .toggle-visibility {
+            position: absolute;
+            top: 50%;
+            right: .45rem;
+            transform: translateY(-50%);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 2rem;
+            height: 2rem;
+            padding: 0;
+            border: 0;
+            border-radius: .45rem;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+            transition: background .15s ease, color .15s ease;
+        }
+
+        .toggle-visibility:hover { background: var(--paper); color: var(--ink); }
+
+        .toggle-visibility:focus-visible {
+            outline: none;
+            box-shadow: 0 0 0 3px rgba(97, 135, 100, .25);
+        }
+
+        .toggle-visibility svg { width: 1.15rem; height: 1.15rem; }
+
+        .toggle-visibility .icon-hide { display: none; }
+
+        .toggle-visibility[aria-pressed="true"] .icon-show { display: none; }
+
+        .toggle-visibility[aria-pressed="true"] .icon-hide { display: block; }
+
         .error {
             margin: .4rem 0 0;
             font-size: .75rem;
@@ -211,8 +249,23 @@
 
                 <div class="field">
                     <label for="password">Password</label>
-                    <div class="control @error('password') has-error @enderror">
+                    <div class="control control--password @error('password') has-error @enderror">
                         <input id="password" type="password" name="password" required autocomplete="new-password">
+                        <button type="button" class="toggle-visibility" data-toggle-password="password"
+                                aria-pressed="false" aria-label="Tampilkan password" title="Tampilkan password">
+                            <svg class="icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 3l18 18"/>
+                                <path d="M10.6 5.7A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 0 1-3.2 4"/>
+                                <path d="M6.3 6.9A17.3 17.3 0 0 0 2.5 12S6 18.5 12 18.5a9.7 9.7 0 0 0 4.3-1"/>
+                                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+                            </svg>
+                        </button>
                     </div>
                     @error('password')
                         <p class="error">{{ $message }}</p>
@@ -221,8 +274,23 @@
 
                 <div class="field">
                     <label for="password_confirmation">Ulangi Password</label>
-                    <div class="control">
+                    <div class="control control--password">
                         <input id="password_confirmation" type="password" name="password_confirmation" required autocomplete="new-password">
+                        <button type="button" class="toggle-visibility" data-toggle-password="password_confirmation"
+                                aria-pressed="false" aria-label="Tampilkan password" title="Tampilkan password">
+                            <svg class="icon-show" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2.5 12s3.5-6.5 9.5-6.5S21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+                            </svg>
+                            <svg class="icon-hide" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                 stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3 3l18 18"/>
+                                <path d="M10.6 5.7A9.9 9.9 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17.6 17.6 0 0 1-3.2 4"/>
+                                <path d="M6.3 6.9A17.3 17.3 0 0 0 2.5 12S6 18.5 12 18.5a9.7 9.7 0 0 0 4.3-1"/>
+                                <path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>
+                            </svg>
+                        </button>
                     </div>
                 </div>
 
@@ -230,5 +298,27 @@
             </form>
         </div>
     </main>
+
+    <script>
+        (function () {
+            document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+                var input = document.getElementById(button.getAttribute('data-toggle-password'));
+
+                if (! input) {
+                    return;
+                }
+
+                button.addEventListener('click', function () {
+                    var show = input.type === 'password';
+                    var label = show ? 'Sembunyikan password' : 'Tampilkan password';
+
+                    input.type = show ? 'text' : 'password';
+                    button.setAttribute('aria-pressed', show ? 'true' : 'false');
+                    button.setAttribute('aria-label', label);
+                    button.setAttribute('title', label);
+                });
+            });
+        })();
+    </script>
 </body>
 </html>

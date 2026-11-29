@@ -176,6 +176,28 @@ class UserInvitationTest extends TestCase
         $this->assertTrue($user->hasRole('mos'));
     }
 
+    public function test_invitation_form_exposes_password_visibility_toggle(): void
+    {
+        $user = User::create([
+            'name' => 'Diundang',
+            'email' => 'toggle@example.com',
+            'password' => 'SI_SECRET_PASSWORD_LKQ3ZXCV',
+            'status' => false,
+        ]);
+        $user->assignRole('mos');
+
+        UserInvitation::issue($user);
+
+        $url = UserInvitation::acceptUrl($user, $user->fresh()->invitation_token);
+
+        $this->get($url)
+            ->assertOk()
+            ->assertSee('data-toggle-password="password"', false)
+            ->assertSee('data-toggle-password="password_confirmation"', false)
+            ->assertSee('aria-pressed="false"', false)
+            ->assertSee('Tampilkan password');
+    }
+
     public function test_invitation_link_cannot_be_used_twice(): void
     {
         $user = User::create([
