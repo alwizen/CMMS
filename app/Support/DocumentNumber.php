@@ -25,6 +25,7 @@ class DocumentNumber
         'housekeeping_plan' => 'HKP-{YYYY}{MM}{DD}-{SEQ}',
         'housekeeping_request' => 'HKR-{YYYY}{MM}{DD}-{SEQ}',
         'finding' => 'TMD-{YYYY}{MM}{DD}-{SEQ}',
+        'hsse_inspection' => 'HSSE-{YYYY}{MM}-{SEQ}',
     ];
 
     /**
@@ -37,6 +38,7 @@ class DocumentNumber
         'housekeeping_plan' => 'Housekeeping Plan',
         'housekeeping_request' => 'Housekeeping Request',
         'finding' => 'Temuan',
+        'hsse_inspection' => 'HSSE Monthly Inspection',
     ];
 
     public static function format(string $type): string
@@ -70,9 +72,9 @@ class DocumentNumber
      *
      * @param  class-string<Model>  $modelClass
      */
-    public static function generate(string $type, string $modelClass, string $column): string
+    public static function generate(string $type, string $modelClass, string $column, ?CarbonInterface $date = null): string
     {
-        [$prefix, $width, $suffix] = static::split(static::format($type));
+        [$prefix, $width, $suffix] = static::split(static::format($type), $date);
 
         $next = static::nextAtomic($prefix);
 

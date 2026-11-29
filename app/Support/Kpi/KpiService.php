@@ -12,6 +12,7 @@ class KpiService
     public function __construct(
         protected MaintenanceKpiCalculator $maintenance,
         protected HousekeepingKpiCalculator $housekeeping,
+        protected HsseKpiCalculator $hsse,
     ) {}
 
     /**
@@ -24,6 +25,10 @@ class KpiService
                 $period->startDate(),
                 $period->endDate(),
                 KpiRegistry::normalizeSource($source),
+            ),
+            KpiRegistry::isHsse($source) => $this->hsse->calculate(
+                $period->startDate(),
+                $period->endDate(),
             ),
             default => $this->maintenance->calculate($period->startDate(), $period->endDate(), $fungsi, $userId),
         };

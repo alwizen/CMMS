@@ -175,4 +175,41 @@ class ImageCompressorTest extends TestCase
         Storage::disk('r2')->assertExists($path);
         Storage::disk('public')->assertMissing($path);
     }
+
+    public function test_output_stays_within_max_kb_even_with_high_min_kb(): void
+    {
+        config([
+            'media.max_width' => 1920,
+            'media.webp_quality' => 82,
+            'media.max_kb' => 100,
+            'media.min_kb' => 500,
+            'media.min_quality' => 62,
+        ]);
+
+        $webp = ImageCompressor::toWebp($this->makeDetailedJpeg(1600, 1200));
+
+        $this->assertIsString($webp);
+        $this->assertLessThanOrEqual(100 * 1024, strlen($webp));
+    }
+
+    public function test_output_is_webp_and_can_target_min_kb_range(): void
+    {
+        config([
+            'media.max_width' => 1920,
+            'media.webp_quality' => 82,
+            'media.max_kb' => 100,
+            'media.min_kb' => 50,
+            'media.min_quality' => 62,
+        ]);
+
+        $webp = ImageCompressor::toWebp($this->makeDetailedJpeg(1600, 1200));
+
+        $this->assertIsString($webp);
+        $this->assertLessThanOrEqual(100 * 1024, strlen($webp));
+
+        $path = $this->tmpDir.'/range.webp';
+        file_put_contents($path, $webp);
+        $info = getimagesize($path);
+        $this->assertSame('image/webp', $info['mime']);
+    }
 }

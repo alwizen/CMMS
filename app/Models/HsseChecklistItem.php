@@ -1,0 +1,50 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * Item checklist HSSE per tipe equipment (mis. RETAKAN, KOROSI, CAT).
+ *
+ * Nilai diisi memakai skala 0/1/4 (As Found & As Left).
+ */
+class HsseChecklistItem extends Model
+{
+    /**
+     * Skala penilaian checklist HSSE, sesuai form Excel.
+     *
+     * @var array<string, string>
+     */
+    public const SCALE_OPTIONS = [
+        '0' => '0 - Tidak dapat dilakukan (proses maintenance / tidak tersedia)',
+        '1' => '1 - Visual baik, fungsi normal, dan kondisi bersih',
+        '4' => '4 - Ditemukan kondisi/fungsi abnormal atau kotoran',
+    ];
+
+    protected $fillable = [
+        'hsse_equipment_type_id',
+        'name',
+        'sort_order',
+        'is_active',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'sort_order' => 'integer',
+    ];
+
+    public function equipmentType(): BelongsTo
+    {
+        return $this->belongsTo(HsseEquipmentType::class, 'hsse_equipment_type_id');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function scaleOptions(): array
+    {
+        return self::SCALE_OPTIONS;
+    }
+}

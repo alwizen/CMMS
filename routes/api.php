@@ -12,11 +12,13 @@ use App\Http\Controllers\Api\HousekeepingAreaController;
 use App\Http\Controllers\Api\HousekeepingDashboardController;
 use App\Http\Controllers\Api\HousekeepingPlanController;
 use App\Http\Controllers\Api\HousekeepingRequestController;
+use App\Http\Controllers\Api\HsseInspectionController;
 use App\Http\Controllers\Api\MaintenanceCalendarController;
 use App\Http\Controllers\Api\MaintenanceRequestController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\WorkOrderController;
+use App\Http\Controllers\HsseMonthlyReportPdfController;
 use App\Http\Controllers\WorkOrderReportPdfController;
 use Illuminate\Support\Facades\Route;
 
@@ -55,6 +57,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/maintenance-requests', [MaintenanceRequestController::class, 'store']);
     Route::put('/maintenance-requests/{id}', [MaintenanceRequestController::class, 'update']);
     Route::delete('/maintenance-requests/{id}', [MaintenanceRequestController::class, 'destroy']);
+
+    // HSSE bulanan: inspection + pengisian checklist per regu.
+    Route::get('/hsse/inspections', [HsseInspectionController::class, 'index']);
+    Route::get('/hsse/inspections/{id}', [HsseInspectionController::class, 'show']);
+    Route::put('/hsse/inspections/{inspectionId}/items/{itemId}', [HsseInspectionController::class, 'updateItem']);
+    Route::post('/hsse/inspections/{inspectionId}/items/{itemId}/photos', [HsseInspectionController::class, 'uploadPhotos']);
+    Route::delete('/hsse/inspections/{inspectionId}/items/{itemId}/photos', [HsseInspectionController::class, 'deletePhoto']);
+    Route::get('/hsse/inspections/{inspection}/report', HsseMonthlyReportPdfController::class);
 
     Route::get('/findings', [FindingController::class, 'index']);
     Route::get('/findings/{id}', [FindingController::class, 'show']);

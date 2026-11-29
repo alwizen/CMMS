@@ -9,6 +9,8 @@ use App\Filament\Imports\EquipmentTypeImporter;
 use App\Filament\Imports\HousekeepingAreaImporter;
 use App\Filament\Imports\HousekeepingManpowerImporter;
 use App\Filament\Imports\HousekeepingTaskImporter;
+use App\Filament\Imports\HsseEquipmentImporter;
+use App\Filament\Imports\HsseEquipmentTypeImporter;
 use App\Models\Activity;
 use App\Models\Area;
 use App\Models\Company;
@@ -18,6 +20,9 @@ use App\Models\HousekeepingArea;
 use App\Models\HousekeepingFacility;
 use App\Models\HousekeepingManpower;
 use App\Models\HousekeepingTask;
+use App\Models\HsseEquipment;
+use App\Models\HsseEquipmentType;
+use App\Models\Regu;
 use App\Models\User;
 use Filament\Actions\Imports\Models\Import;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -407,10 +412,103 @@ class ImporterTest extends TestCase
         $this->assertSame('Rutin', HousekeepingTask::where('name', 'Pembersihan Selokan')->value('description'));
     }
 
+    public function test_hsse_equipment_type_import_creates_and_updates_by_code(): void
+    {
+        $this->runImport(HsseEquipmentTypeImporter::class, [
+            ['code' => 'hidrant', 'name' => 'HIDRANT', 'description' => 'Bulanan', 'is_active' => '1'],
+            ['code' => 'valve', 'name' => 'VALVE', 'is_active' => 'aktif'],
+        ]);
+
+        $this->assertSame(2, HsseEquipmentType::count());
+        $this->assertDatabaseHas('hsse_equipment_types', [
+            'code' => 'hidrant',
+            'name' => 'HIDRANT',
+            'description' => 'Bulanan',
+        ]);
+
+        // Import ulang memperbarui, bukan menduplikasi.
+        $this->runImport(HsseEquipmentTypeImporter::class, [
+            ['code' => 'hidrant', 'name' => 'HIDRANT UPDATE', 'is_active' => '0'],
+        ]);
+
+        $this->assertSame(2, HsseEquipmentType::count());
+        $this->assertSame('HIDRANT UPDATE', HsseEquipmentType::where('code', 'hidrant')->value('name'));
+        $this->assertFalse((bool) HsseEquipmentType::where('code', 'hidrant')->value('is_active'));
+    }
+
+    public function test_hsse_equipment_import_resolves_type_area_and_regu(): void
+    {
+        $reguA = Regu::create(['name' => 'Regu A']);
+
+        $this->runImport(HsseEquipmentTypeImporter::class, [
+            ['code' => 'hidrant', 'name' => 'HIDRANT'],
+        ]);
+
+        $type = HsseEquipmentType::where('code', 'hidrant')->firstOrFail();
+
+        $this->runImport(HsseEquipmentImporter::class, [
+            ['hsse_equipment_type_id' => 'hidrant', 'code' => 'No. 1', 'area_id' => 'Loading', 'regu_id' => 'Regu A', 'is_active' => '1'],
+            ['hsse_equipment_type_id' => 'HIDRANT', 'code' => 'No. 2', 'area_id' => 'LOAD', 'regu_id' => 'Regu A'],
+        ]);
+
+        $this->assertSame(2, HsseEquipment::count());
+        $this->assertDatabaseHas('hsse_equipment', [
+            'hsse_equipment_type_id' => $type->id,
+            'code' => 'No. 1',
+            'area_id' => $this->area->id,
+            'regu_id' => $reguA->id,
+        ]);
+
+        // Import ulang (kunci: tipe + kode) memperbarui, bukan menduplikasi.
+        $this->runImport(HsseEquipmentImporter::class, [
+            ['hsse_equipment_type_id' => 'hidrant', 'code' => 'No. 1', 'area_id' => 'Loading', 'regu_id' => 'Regu A', 'description' => 'Update'],
+        ]);
+
+        $this->assertSame(2, HsseEquipment::count());
+        $this->assertSame('Update', HsseEquipment::where('code', 'No. 1')->value('description'));
+    }
+
+    public function test_hsse_importers_have_example_columns(): void
+    {
+        foreach ([HsseEquipmentTypeImporter::class, HsseEquipmentImporter::class] as $importer) {
+            $columns = $importer::getColumns();
+            $this->assertNotEmpty($columns);
+
+            foreach ($columns as $column) {
+                $this->assertNotNull(
+                    $column->getExampleHeader() ?? null,
+                    'Kolom '.$column->getName().' belum punya contoh untuk unduhan template.',
+                );
+            }
+        }
+    }
+
     public function test_importers_no_longer_use_mutate_before_create(): void
     {
         foreach ([AreaImporter::class, EquipmentImporter::class, EquipmentTypeImporter::class, ActivityImporter::class, HousekeepingManpowerImporter::class] as $importer) {
             $this->assertFalse(method_exists($importer, 'mutateBeforeCreate'));
+        }
+    }
+
+    public function test_hsse_sample_csv_files_match_importer_columns(): void
+    {
+        $cases = [
+            HsseEquipmentTypeImporter::class => storage_path('app/hsse_equipment_types_sample.csv'),
+            HsseEquipmentImporter::class => storage_path('app/hsse_equipment_sample.csv'),
+        ];
+
+        foreach ($cases as $importer => $path) {
+            $this->assertFileExists($path, 'File contoh tidak ditemukan: '.$path);
+
+            $handle = fopen($path, 'r');
+            $header = fgetcsv($handle);
+            fclose($handle);
+
+            $columns = collect($importer::getColumns())->map(fn ($column) => $column->getName())->all();
+
+            foreach ($columns as $column) {
+                $this->assertContains($column, $header, 'Kolom '.$column.' tidak ada di '.basename($path));
+            }
         }
     }
 }

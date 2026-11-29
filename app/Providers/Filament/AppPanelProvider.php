@@ -68,6 +68,7 @@ class AppPanelProvider extends PanelProvider
             ->navigationGroups([
                 'Pekerjaan',
                 'Housekeeping',
+                'HSSE',
                 'Aset',
             ])
             ->discoverWidgets(in: app_path('Filament/App/Widgets'), for: 'App\Filament\App\Widgets')

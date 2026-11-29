@@ -4,6 +4,7 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DailyReportPdfController;
 use App\Http\Controllers\FieldDailyReportPdfController;
+use App\Http\Controllers\HsseMonthlyReportPdfController;
 use App\Http\Controllers\MaintenanceHistoryPdfController;
 use App\Http\Controllers\WorkOrderReportPdfController;
 use Illuminate\Support\Facades\Route;
@@ -38,4 +39,7 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/work-orders/{workOrder}/report/pdf', WorkOrderReportPdfController::class)
         ->name('work-orders.report.pdf');
+
+    Route::get('/hsse-inspections/{inspection}/report/pdf', HsseMonthlyReportPdfController::class)
+        ->name('hsse-inspections.report.pdf');
 });

@@ -109,6 +109,7 @@ class KpiSettingResource extends Resource
                         KpiRegistry::SOURCE_MAINTENANCE => 'Maintenance',
                         KpiRegistry::SOURCE_HOUSEKEEPING_INDOOR => 'Housekeeping Indoor',
                         KpiRegistry::SOURCE_HOUSEKEEPING_OUTDOOR => 'Housekeeping Outdoor',
+                        KpiRegistry::SOURCE_HSSE => 'HSSE (per Regu)',
                     ]),
             ])
             ->recordActions([

@@ -152,7 +152,7 @@ class PanelAccessTest extends TestCase
     {
         $this->assertFalse(Dashboard::canAccess());
 
-        foreach (['super_admin', 'spv_mos', 'spv_hsse', 'pengawas'] as $role) {
+        foreach (['super_admin', 'spv_mos', 'pengawas'] as $role) {
             $user = $this->makeUser($role);
 
             $this->actingAs($user);
@@ -163,9 +163,15 @@ class PanelAccessTest extends TestCase
             );
         }
 
-        $this->actingAs($this->makeUser('spv_gos'));
+        // SPV GOS, SPV HSSE, dan FTM punya dashboard sendiri, bukan Maintenance.
+        foreach (['spv_gos', 'spv_hsse', 'ftm'] as $role) {
+            $this->actingAs($this->makeUser($role));
 
-        $this->assertFalse(Dashboard::canAccess());
+            $this->assertFalse(
+                Dashboard::canAccess(),
+                "Role {$role} tidak boleh mengakses Maintenance Dashboard.",
+            );
+        }
     }
 
     public function test_spv_gos_is_redirected_from_maintenance_dashboard_to_housekeeping_dashboard(): void

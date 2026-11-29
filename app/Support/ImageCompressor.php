@@ -82,8 +82,10 @@ class ImageCompressor
         $quality ??= (int) config('media.webp_quality', 82);
         $maxWidth ??= (int) config('media.max_width', 1920);
         $maxKb = (int) config('media.max_kb', 100);
+        $minKb = (int) config('media.min_kb', 50);
         $minQuality = (int) config('media.min_quality', 62);
         $maxBytes = $maxKb > 0 ? $maxKb * 1024 : 0;
+        $minBytes = $minKb > 0 ? $minKb * 1024 : 0;
 
         try {
             $contents = @file_get_contents($path);
@@ -138,6 +140,29 @@ class ImageCompressor
         ) {
             $canvas = static::scaleBy($canvas, 0.85);
             $webp = static::encodeWebp($canvas, $quality);
+        }
+
+        // 3) Bila hasil terlalu kecil, naikkan kualitas agar masuk rentang
+        //    min_kb–max_kb (tidak melebihi max_kb).
+        while (
+            $webp !== null
+            && $minBytes > 0
+            && strlen($webp) < $minBytes
+            && $quality < 92
+        ) {
+            $next = min(92, $quality + 5);
+            $candidate = static::encodeWebp($canvas, $next);
+
+            if ($candidate === null) {
+                break;
+            }
+
+            if ($maxBytes > 0 && strlen($candidate) > $maxBytes) {
+                break;
+            }
+
+            $quality = $next;
+            $webp = $candidate;
         }
 
         imagedestroy($canvas);

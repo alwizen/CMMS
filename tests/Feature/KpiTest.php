@@ -11,7 +11,13 @@ use App\Models\EquipmentType;
 use App\Models\HousekeepingArea;
 use App\Models\HousekeepingPlan;
 use App\Models\HousekeepingPlanTask;
+use App\Models\HsseChecklistItem;
+use App\Models\HsseEquipment;
+use App\Models\HsseEquipmentType;
+use App\Models\HsseInspectionItem;
+use App\Models\HsseMonthlyInspection;
 use App\Models\KpiMetric;
+use App\Models\Regu;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -504,7 +510,8 @@ class KpiTest extends TestCase
 
         $expected = count(KpiRegistry::DEFINITIONS[KpiRegistry::SOURCE_MAINTENANCE])
             + count(KpiRegistry::DEFINITIONS[KpiRegistry::SOURCE_HOUSEKEEPING_INDOOR])
-            + count(KpiRegistry::DEFINITIONS[KpiRegistry::SOURCE_HOUSEKEEPING_OUTDOOR]);
+            + count(KpiRegistry::DEFINITIONS[KpiRegistry::SOURCE_HOUSEKEEPING_OUTDOOR])
+            + count(KpiRegistry::DEFINITIONS[KpiRegistry::SOURCE_HSSE]);
 
         $this->assertSame($expected, KpiMetric::count());
     }
@@ -537,5 +544,129 @@ class KpiTest extends TestCase
             ->assertSee('Rata-rata Skor')
             ->assertSee('Distribusi Status')
             ->assertSee('tercapai');
+    }
+
+    public function test_hsse_kpi_scores_per_regu_with_completion_and_approval(): void
+    {
+        $reguA = Regu::create(['name' => 'Regu A']);
+        $reguB = Regu::create(['name' => 'Regu B']);
+
+        $type = HsseEquipmentType::create(['code' => 'hidrant', 'name' => 'HIDRANT', 'is_active' => true]);
+        $itemA = HsseChecklistItem::create(['hsse_equipment_type_id' => $type->id, 'name' => 'KOROSI', 'is_active' => true]);
+        $itemB = HsseChecklistItem::create(['hsse_equipment_type_id' => $type->id, 'name' => 'CAT', 'is_active' => true]);
+
+        $equipA = HsseEquipment::create([
+            'hsse_equipment_type_id' => $type->id,
+            'regu_id' => $reguA->id,
+            'code' => 'No. 1',
+            'is_active' => true,
+        ]);
+        $equipB = HsseEquipment::create([
+            'hsse_equipment_type_id' => $type->id,
+            'regu_id' => $reguB->id,
+            'code' => 'No. 2',
+            'is_active' => true,
+        ]);
+
+        $inspection = HsseMonthlyInspection::create([
+            'period' => '2026-11',
+            'final_approval_status' => HsseMonthlyInspection::APPROVAL_APPROVED,
+            'final_approved_at' => now(),
+        ]);
+
+        // Regu A: 2 item, keduanya terisi, satu dengan foto, tanpa abnormal.
+        HsseInspectionItem::create([
+            'hsse_monthly_inspection_id' => $inspection->id,
+            'hsse_equipment_id' => $equipA->id,
+            'hsse_checklist_item_id' => $itemA->id,
+            'regu_id' => $reguA->id,
+            'as_found' => '1',
+            'as_left' => '1',
+            'photos' => ['hsse-inspection-items/a.webp'],
+        ]);
+        HsseInspectionItem::create([
+            'hsse_monthly_inspection_id' => $inspection->id,
+            'hsse_equipment_id' => $equipA->id,
+            'hsse_checklist_item_id' => $itemB->id,
+            'regu_id' => $reguA->id,
+            'as_found' => '1',
+            'as_left' => '1',
+        ]);
+
+        // Regu B: 1 item belum terisi.
+        HsseInspectionItem::create([
+            'hsse_monthly_inspection_id' => $inspection->id,
+            'hsse_equipment_id' => $equipB->id,
+            'hsse_checklist_item_id' => $itemA->id,
+            'regu_id' => $reguB->id,
+        ]);
+
+        $results = app(KpiService::class)->results(
+            KpiRegistry::SOURCE_HSSE,
+            KpiPeriod::fromPreset('custom', '2026-11-01', '2026-11-30'),
+        )->keyBy('objectName');
+
+        $this->assertTrue($results->has('Regu A'));
+        $this->assertTrue($results->has('Regu B'));
+
+        $reguAResult = $results->get('Regu A');
+        $this->assertSame('regu', $reguAResult->objectType);
+        $this->assertSame(100.0, (float) $reguAResult->metrics['item_completion_rate']['value']);
+        $this->assertSame(50.0, (float) $reguAResult->metrics['documentation_compliance']['value']);
+        $this->assertSame(0.0, (float) $reguAResult->metrics['abnormal_rate']['value']);
+        $this->assertSame(100.0, (float) $reguAResult->metrics['approval_compliance']['value']);
+
+        $reguBResult = $results->get('Regu B');
+        $this->assertSame(0.0, (float) $reguBResult->metrics['item_completion_rate']['value']);
+
+        // Regu A (semua terisi & approval lengkap) harus unggul dari Regu B.
+        $this->assertGreaterThan($reguBResult->score, $reguAResult->score);
+    }
+
+    public function test_hsse_kpi_flags_abnormal_and_open_backlog(): void
+    {
+        $regu = Regu::create(['name' => 'Regu C']);
+        $type = HsseEquipmentType::create(['code' => 'valve', 'name' => 'VALVE', 'is_active' => true]);
+        $item = HsseChecklistItem::create(['hsse_equipment_type_id' => $type->id, 'name' => 'KOROSI', 'is_active' => true]);
+        $equip = HsseEquipment::create([
+            'hsse_equipment_type_id' => $type->id,
+            'regu_id' => $regu->id,
+            'code' => 'V-1',
+            'is_active' => true,
+        ]);
+
+        $inspection = HsseMonthlyInspection::create(['period' => '2026-11']);
+
+        HsseInspectionItem::create([
+            'hsse_monthly_inspection_id' => $inspection->id,
+            'hsse_equipment_id' => $equip->id,
+            'hsse_checklist_item_id' => $item->id,
+            'regu_id' => $regu->id,
+            'as_found' => '1',
+            'as_left' => '4',
+        ]);
+
+        $result = app(KpiService::class)->results(
+            KpiRegistry::SOURCE_HSSE,
+            KpiPeriod::fromPreset('custom', '2026-11-01', '2026-11-30'),
+        )->first();
+
+        $this->assertSame(100.0, (float) $result->metrics['abnormal_rate']['value']);
+        $this->assertSame(0.0, (float) $result->metrics['approval_compliance']['value']);
+        $this->assertSame(1.0, (float) $result->metrics['open_backlog']['value']);
+    }
+
+    public function test_kpi_dashboard_can_switch_to_hsse_source(): void
+    {
+        Gate::before(fn () => true);
+        $this->actingAs($this->technician);
+
+        Livewire::test(KpiDashboard::class)
+            ->assertOk()
+            ->set('draft.source', KpiRegistry::SOURCE_HSSE)
+            ->call('applyFilters')
+            ->assertOk()
+            ->assertSee('HSSE dinilai per Regu')
+            ->assertSee('Checklist Completion');
     }
 }

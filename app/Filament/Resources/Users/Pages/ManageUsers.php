@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Pages;
 
 use App\Filament\Resources\Users\UserResource;
+use App\Models\Regu;
 use App\Models\User;
 use App\Support\UserInvitation;
 use Closure;
@@ -65,6 +66,12 @@ class ManageUsers extends ManageRecords
                         ->searchable()
                         ->nullable()
                         ->placeholder('Opsional'),
+                    Select::make('regu_id')
+                        ->label('Regu (HSSE)')
+                        ->options(fn (): array => Regu::options())
+                        ->searchable()
+                        ->nullable()
+                        ->placeholder('Opsional'),
                     Toggle::make('status')
                         ->label('Aktif')
                         ->default(true),
@@ -75,6 +82,7 @@ class ManageUsers extends ManageRecords
                         'email' => Str::lower(trim((string) $data['email'])),
                         'password' => $data['password'],
                         'fungsi' => $data['fungsi'] ?? null,
+                        'regu_id' => $data['regu_id'] ?? null,
                         'status' => (bool) ($data['status'] ?? true),
                         'email_verified_at' => now(),
                     ]);
@@ -127,6 +135,12 @@ class ManageUsers extends ManageRecords
                         ->searchable()
                         ->nullable()
                         ->placeholder('Opsional'),
+                    Select::make('regu_id')
+                        ->label('Regu (HSSE)')
+                        ->options(fn (): array => Regu::options())
+                        ->searchable()
+                        ->nullable()
+                        ->placeholder('Opsional'),
                 ])
                 ->action(function (array $data): void {
                     $email = Str::lower(trim((string) $data['email']));
@@ -136,13 +150,17 @@ class ManageUsers extends ManageRecords
                         ->first();
 
                     if ($user) {
-                        $user->forceFill(['fungsi' => $data['fungsi'] ?? null])->save();
+                        $user->forceFill([
+                            'fungsi' => $data['fungsi'] ?? null,
+                            'regu_id' => $data['regu_id'] ?? null,
+                        ])->save();
                     } else {
                         $user = User::create([
                             'name' => Str::headline(Str::before($email, '@')),
                             'email' => $email,
                             'password' => Str::password(32),
                             'fungsi' => $data['fungsi'] ?? null,
+                            'regu_id' => $data['regu_id'] ?? null,
                             'status' => false,
                         ]);
                     }

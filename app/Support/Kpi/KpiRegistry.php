@@ -21,6 +21,8 @@ class KpiRegistry
 
     public const SOURCE_HOUSEKEEPING_OUTDOOR = 'housekeeping_outdoor';
 
+    public const SOURCE_HSSE = 'hsse';
+
     public const HOUSEKEEPING_SOURCES = [
         self::SOURCE_HOUSEKEEPING_INDOOR,
         self::SOURCE_HOUSEKEEPING_OUTDOOR,
@@ -29,6 +31,8 @@ class KpiRegistry
     public const OBJECT_USER = 'user';
 
     public const OBJECT_AREA = 'area';
+
+    public const OBJECT_REGU = 'regu';
 
     /**
      * @var array<string, array<string, array{label: string, unit: string, direction: string, target: float|int, weight: float|int, description: string, decimals: int}>>
@@ -184,6 +188,60 @@ class KpiRegistry
                 'decimals' => 0,
             ],
         ],
+        self::SOURCE_HSSE => self::HSSE_DEFINITIONS,
+    ];
+
+    /**
+     * Definisi metrik HSSE (bulanan, dinilai per Regu).
+     *
+     * @var array<string, array{label: string, unit: string, direction: string, target: float|int, weight: float|int, description: string, decimals: int}>
+     */
+    public const HSSE_DEFINITIONS = [
+        'item_completion_rate' => [
+            'label' => 'Checklist Completion',
+            'unit' => '%',
+            'direction' => 'higher',
+            'target' => 95,
+            'weight' => 35,
+            'description' => 'Item checklist HSSE yang terisi (As Found & As Left) dibagi seluruh item milik regu pada periode.',
+            'decimals' => 0,
+        ],
+        'documentation_compliance' => [
+            'label' => 'Dokumentasi Foto',
+            'unit' => '%',
+            'direction' => 'higher',
+            'target' => 80,
+            'weight' => 20,
+            'description' => 'Item terisi yang memiliki minimal satu foto dibagi seluruh item terisi.',
+            'decimals' => 0,
+        ],
+        'abnormal_rate' => [
+            'label' => 'Temuan Abnormal',
+            'unit' => '%',
+            'direction' => 'lower',
+            'target' => 5,
+            'weight' => 20,
+            'description' => 'Item dengan hasil As Left bernilai 4 (abnormal/kotor) dibagi item terisi. Makin kecil makin baik.',
+            'decimals' => 0,
+        ],
+        'approval_compliance' => [
+            'label' => 'Approval Compliance',
+            'unit' => '%',
+            'direction' => 'higher',
+            'target' => 100,
+            'weight' => 15,
+            'description' => 'Inspection periode yang sudah disetujui final (FTM) dibagi seluruh inspection yang melibatkan regu.',
+            'decimals' => 0,
+        ],
+        'open_backlog' => [
+            'label' => 'Inspection Belum Final',
+            'unit' => 'Inspection',
+            'direction' => 'lower',
+            'target' => 0,
+            'weight' => 10,
+            'description' => 'Inspection periode yang belum disetujui final FTM (maksimal yang ditoleransi).',
+            'decimals' => 0,
+        ],
     ];
 
     /**
@@ -265,6 +323,11 @@ class KpiRegistry
         return in_array($source, self::HOUSEKEEPING_SOURCES, true) || $source === self::SOURCE_HOUSEKEEPING;
     }
 
+    public static function isHsse(string $source): bool
+    {
+        return $source === self::SOURCE_HSSE;
+    }
+
     /**
      * Source housekeeping efektif. Source lama (`housekeeping`) dianggap outdoor
      * agar data/konfigurasi lama tetap terbaca.
@@ -279,7 +342,11 @@ class KpiRegistry
 
     public static function objectType(string $source): string
     {
-        return self::isHousekeeping($source) ? self::OBJECT_AREA : self::OBJECT_USER;
+        return match (true) {
+            self::isHousekeeping($source) => self::OBJECT_AREA,
+            self::isHsse($source) => self::OBJECT_REGU,
+            default => self::OBJECT_USER,
+        };
     }
 
     public static function label(string $source): string
@@ -288,6 +355,7 @@ class KpiRegistry
             self::SOURCE_HOUSEKEEPING_INDOOR => 'Housekeeping Indoor',
             self::SOURCE_HOUSEKEEPING_OUTDOOR => 'Housekeeping Outdoor',
             self::SOURCE_HOUSEKEEPING => 'Housekeeping',
+            self::SOURCE_HSSE => 'HSSE',
             default => 'Maintenance',
         };
     }

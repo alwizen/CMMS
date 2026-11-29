@@ -7,6 +7,7 @@ use Filament\Panel;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -14,7 +15,7 @@ use Jeffgreco13\FilamentBreezy\Traits\TwoFactorAuthenticatable;
 use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
-#[Fillable(['name', 'email', 'password', 'email_verified_at', 'employee_number', 'phone', 'fungsi', 'status', 'invitation_token', 'invited_at', 'invitation_accepted_at'])]
+#[Fillable(['name', 'email', 'password', 'email_verified_at', 'employee_number', 'phone', 'fungsi', 'regu_id', 'status', 'invitation_token', 'invited_at', 'invitation_accepted_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable implements FilamentUser
 {
@@ -30,6 +31,7 @@ class User extends Authenticatable implements FilamentUser
         'spv_mos',
         'spv_gos',
         'spv_hsse',
+        'ftm',
         'pengawas',
     ];
 
@@ -153,6 +155,14 @@ class User extends Authenticatable implements FilamentUser
             ->orderBy('name')
             ->pluck('name', 'id')
             ->all();
+    }
+
+    /**
+     * Regu kerja HSSE tempat user ini bernaung.
+     */
+    public function regu(): BelongsTo
+    {
+        return $this->belongsTo(Regu::class);
     }
 
     public function maintenanceRequestsReported(): HasMany

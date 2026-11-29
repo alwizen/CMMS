@@ -3,9 +3,11 @@
 namespace App\Filament\Resources\Users;
 
 use App\Filament\Resources\Users\Pages\ManageUsers;
+use App\Models\Regu;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -56,6 +58,13 @@ class UserResource extends Resource
                     ->nullable()
                     ->searchable()
                     ->placeholder('Pilih fungsi'),
+                Select::make('regu_id')
+                    ->label('Regu (HSSE)')
+                    ->options(fn (): array => Regu::options())
+                    ->nullable()
+                    ->searchable()
+                    ->placeholder('Pilih regu')
+                    ->helperText('Khusus petugas HSSE. Semua anggota regu boleh mengisi checklist equipment regu.'),
                 Toggle::make('status')
                     ->required(),
             ]);
@@ -82,6 +91,9 @@ class UserResource extends Resource
                 TextEntry::make('phone')
                     ->placeholder('-'),
                 TextEntry::make('fungsi')
+                    ->placeholder('-'),
+                TextEntry::make('regu.name')
+                    ->label('Regu')
                     ->placeholder('-'),
                 IconEntry::make('status')
                     ->boolean(),
@@ -120,6 +132,11 @@ class UserResource extends Resource
                     ->badge()
                     ->placeholder('-')
                     ->sortable(),
+                TextColumn::make('regu.name')
+                    ->label('Regu')
+                    ->badge()
+                    ->placeholder('-')
+                    ->sortable(),
                 IconColumn::make('status')
                     ->boolean(),
             ])
@@ -139,15 +156,17 @@ class UserResource extends Resource
                             ->optionsLimit(10)
                             ->getOptionLabelFromRecordUsing(fn ($record) => $record->name),
                     ]),
-                ViewAction::make(),
-                EditAction::make(),
-                DeleteAction::make(),
-            ])
-            ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    DeleteAction::make(),
                 ]),
             ]);
+            // ->toolbarActions([
+            //     BulkActionGroup::make([
+            //         DeleteBulkAction::make(),
+            //     ]),
+            // ]);
     }
 
     public static function getPages(): array

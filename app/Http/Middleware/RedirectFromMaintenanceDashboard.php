@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\HousekeepingDashboard;
+use App\Filament\Pages\HsseDashboard;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -20,8 +21,18 @@ class RedirectFromMaintenanceDashboard
      *
      * @var list<string>
      */
-    private const REDIRECTED_ROLES = [
+    private const HOUSEKEEPING_ROLES = [
         'spv_gos',
+    ];
+
+    /**
+     * Role yang diarahkan ke HSSE Dashboard.
+     *
+     * @var list<string>
+     */
+    private const HSSE_ROLES = [
+        'spv_hsse',
+        'ftm',
     ];
 
     public function handle(Request $request, Closure $next): Response
@@ -32,8 +43,12 @@ class RedirectFromMaintenanceDashboard
             return $next($request);
         }
 
-        if ($user->hasAnyRole(self::REDIRECTED_ROLES)) {
+        if ($user->hasAnyRole(self::HOUSEKEEPING_ROLES)) {
             return redirect()->to(HousekeepingDashboard::getUrl(panel: 'admin'));
+        }
+
+        if ($user->hasAnyRole(self::HSSE_ROLES)) {
+            return redirect()->to(HsseDashboard::getUrl(panel: 'admin'));
         }
 
         // Tidak punya halaman tujuan lain: biarkan halaman menolak dengan 403.

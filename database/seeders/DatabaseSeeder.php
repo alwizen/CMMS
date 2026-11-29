@@ -23,6 +23,7 @@ class DatabaseSeeder extends Seeder
             EquipmentSeeder::class,
             ActivitySeeder::class,
             HousekeepingSeeder::class,
+            HsseSeeder::class,
         ]);
     }
 }

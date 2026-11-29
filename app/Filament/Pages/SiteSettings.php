@@ -4,6 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Models\Setting;
 use App\Support\DocumentNumber;
+use App\Support\HsseSettings;
 use App\Support\WorkOrderGenerator;
 use App\Support\WorkOrderSettings;
 use BackedEnum;
@@ -52,7 +53,7 @@ class SiteSettings extends Page
 
     public function getSubheading(): ?string
     {
-        return 'Atur format penomoran dokumen maintenance.';
+        return 'Atur format penomoran dokumen.';
     }
 
     /**
@@ -66,7 +67,7 @@ class SiteSettings extends Page
             $formats[$type] = DocumentNumber::format($type);
         }
 
-        return [...$formats, ...$this->currentWorkOrderSettings()];
+        return [...$formats, ...$this->currentWorkOrderSettings(), ...$this->currentHsseSettings()];
     }
 
     /**
@@ -81,6 +82,17 @@ class SiteSettings extends Page
             'wo_skip_weekend' => WorkOrderSettings::skipWeekend(),
             'wo_backfill_days' => WorkOrderSettings::backfillDays(),
             'wo_expired_days' => WorkOrderSettings::expiredDays(),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function currentHsseSettings(): array
+    {
+        return [
+            'hsse_auto_generate' => HsseSettings::autoGenerate(),
+            'hsse_generate_day' => HsseSettings::generateDay(),
         ];
     }
 
@@ -101,6 +113,7 @@ class SiteSettings extends Page
                     $this->formatField('housekeeping_request'),
                     $this->formatField('document'),
                     $this->formatField('finding'),
+                    $this->formatField('hsse_inspection'),
                 ])
                 ->columns(2),
             Section::make('Work Order Otomatis')
@@ -135,6 +148,21 @@ class SiteSettings extends Page
                         ->maxValue(WorkOrderSettings::EXPIRED_DAYS_MAX)
                         ->required()
                         ->helperText('Batas masa berlaku WO otomatis sejak jam mulai. 0 = tanpa expired. Hanya berlaku untuk WO yang dibuat setelah pengaturan disimpan.'),
+                ])
+                ->columns(2),
+            Section::make('HSSE Bulanan')
+                ->description('Inspection bulanan HSSE berisi seluruh checklist equipment yang harus diisi dalam rentang satu bulan. Default nonaktif: inspection dibuat manual lewat dashboard HSSE.')
+                ->schema([
+                    Toggle::make('hsse_auto_generate')
+                        ->label(HsseSettings::LABELS[HsseSettings::AUTO_GENERATE])
+                        ->helperText('Scheduler berjalan setiap hari; inspection dibuat sekali per periode sesuai tanggal generate. Pastikan cron `php artisan schedule:run` aktif.'),
+                    TextInput::make('hsse_generate_day')
+                        ->label(HsseSettings::LABELS[HsseSettings::GENERATE_DAY])
+                        ->numeric()
+                        ->minValue(1)
+                        ->maxValue(28)
+                        ->required()
+                        ->helperText('Tanggal (1-28) pada awal bulan untuk membuat inspection periode berjalan.'),
                 ])
                 ->columns(2),
         ]);
@@ -173,6 +201,8 @@ class SiteSettings extends Page
             WorkOrderSettings::SKIP_WEEKEND => (bool) $state['wo_skip_weekend'],
             WorkOrderSettings::BACKFILL_DAYS => (int) $state['wo_backfill_days'],
             WorkOrderSettings::EXPIRED_DAYS => (int) $state['wo_expired_days'],
+            HsseSettings::AUTO_GENERATE => (bool) $state['hsse_auto_generate'],
+            HsseSettings::GENERATE_DAY => (int) $state['hsse_generate_day'],
         ]);
 
         Notification::make()
@@ -191,6 +221,8 @@ class SiteSettings extends Page
             'wo_skip_weekend' => true,
             'wo_backfill_days' => 0,
             'wo_expired_days' => 7,
+            'hsse_auto_generate' => false,
+            'hsse_generate_day' => 1,
         ]);
 
         Notification::make()

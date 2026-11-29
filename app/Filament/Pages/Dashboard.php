@@ -31,15 +31,15 @@ class Dashboard extends BaseDashboard
     use HasFiltersAction;
 
     /**
-     * Maintenance Dashboard hanya untuk super admin, SPV MOS, SPV HSSE, dan
-     * pengawas. SPV GOS punya dashboard housekeeping sendiri.
+     * Maintenance Dashboard hanya untuk super admin, SPV MOS, dan pengawas.
+     * SPV GOS punya dashboard housekeeping sendiri, SPV HSSE & FTM punya
+     * dashboard HSSE sendiri.
      *
      * @var list<string>
      */
     public const ALLOWED_ROLES = [
         'super_admin',
         'spv_mos',
-        'spv_hsse',
         'pengawas',
     ];
 

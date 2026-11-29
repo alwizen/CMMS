@@ -17,9 +17,11 @@ class RoleSeeder extends Seeder
         'spv_mos',
         'spv_gos',
         'spv_hsse',
+        'ftm',
         'pengawas',
         'mos',
         'patra-jasa',
+        'hsse',
     ];
 
     public function run(): void

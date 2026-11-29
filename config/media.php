@@ -7,16 +7,19 @@ return [
     | Kompresi Foto
     |--------------------------------------------------------------------------
     |
-    | Foto unggahan (maintenance & housekeeping) otomatis dikonversi ke WebP
-    | agar hemat penyimpanan. Ukuran akhir ditekan mendekati `max_kb`
-    | (default 100 KB) dengan menurunkan kualitas bertahap, tetapi tidak
-    | di bawah `min_quality` supaya foto tetap tajam saat di-zoom.
+    | Foto unggahan (maintenance, housekeeping & HSSE) otomatis dikonversi ke
+    | WebP agar hemat penyimpanan. Ukuran akhir ditargetkan pada rentang
+    | `min_kb`–`max_kb` (default 50–100 KB): kualitas diturunkan bertahap bila
+    | melebihi `max_kb`, dan dinaikkan bila di bawah `min_kb` (selama masih
+    | memungkinkan) agar foto tidak terlalu kecil/pecah saat di-zoom.
     |
     */
 
     'webp_quality' => (int) env('IMAGE_WEBP_QUALITY', 82),
 
     'max_width' => (int) env('IMAGE_MAX_WIDTH', 1920),
+
+    'min_kb' => (int) env('IMAGE_MIN_KB', 50),
 
     'max_kb' => (int) env('IMAGE_MAX_KB', 100),
 

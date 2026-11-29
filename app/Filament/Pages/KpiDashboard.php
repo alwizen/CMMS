@@ -137,6 +137,7 @@ class KpiDashboard extends Page implements HasTable
                         KpiRegistry::SOURCE_MAINTENANCE => 'Maintenance',
                         KpiRegistry::SOURCE_HOUSEKEEPING_INDOOR => 'Housekeeping Indoor',
                         KpiRegistry::SOURCE_HOUSEKEEPING_OUTDOOR => 'Housekeeping Outdoor',
+                        KpiRegistry::SOURCE_HSSE => 'HSSE (per Regu)',
                     ])
                     ->live()
                     ->required(),
@@ -234,6 +235,10 @@ class KpiDashboard extends Page implements HasTable
                     'completed_wo' => $result->context['completed_wo'] ?? null,
                     'open_wo' => $result->context['open_wo'] ?? null,
                     'expired_wo' => $result->context['expired_wo'] ?? null,
+                    'total_items' => $result->context['total_items'] ?? null,
+                    'filled_items' => $result->context['filled_items'] ?? null,
+                    'inspections' => $result->context['inspections'] ?? null,
+                    'final_approved' => $result->context['final_approved'] ?? null,
                 ])
                 ->values()
                 ->all())
@@ -245,7 +250,11 @@ class KpiDashboard extends Page implements HasTable
                     ->width(1)
                     ->grow(false),
                 TextColumn::make('objectName')
-                    ->label(KpiRegistry::isHousekeeping($source) ? 'Area' : 'Nama')
+                    ->label(match (true) {
+                        KpiRegistry::isHousekeeping($source) => 'Area',
+                        KpiRegistry::isHsse($source) => 'Regu',
+                        default => 'Nama',
+                    })
                     ->searchable()
                     ->weight(FontWeight::Medium),
                 ...$this->contextColumns($source),
@@ -279,6 +288,31 @@ class KpiDashboard extends Page implements HasTable
      */
     protected function contextColumns(string $source): array
     {
+        if (KpiRegistry::isHsse($source)) {
+            return [
+                TextColumn::make('total_items')
+                    ->label('Item')
+                    ->alignCenter()
+                    ->badge()
+                    ->color('gray'),
+                TextColumn::make('filled_items')
+                    ->label('Terisi')
+                    ->alignCenter()
+                    ->badge()
+                    ->color('success'),
+                TextColumn::make('inspections')
+                    ->label('Inspection')
+                    ->alignCenter()
+                    ->badge()
+                    ->color('info'),
+                TextColumn::make('final_approved')
+                    ->label('Final')
+                    ->alignCenter()
+                    ->badge()
+                    ->color('success'),
+            ];
+        }
+
         if ($source !== KpiRegistry::SOURCE_MAINTENANCE) {
             return [];
         }
@@ -339,6 +373,7 @@ class KpiDashboard extends Page implements HasTable
         $scopeNote = match ($source) {
             KpiRegistry::SOURCE_HOUSEKEEPING_INDOOR => 'Housekeeping indoor dinilai per Area: kedisiplinan plan harian, SLA, dan dokumentasi.',
             KpiRegistry::SOURCE_HOUSEKEEPING_OUTDOOR => 'Housekeeping outdoor dinilai per Area: efisiensi terhadap window SLA, cakupan window, SLA, dan dokumentasi.',
+            KpiRegistry::SOURCE_HSSE => 'HSSE dinilai per Regu: kelengkapan checklist bulanan, dokumentasi foto, temuan abnormal, dan ketepatan approval.',
             default => 'Maintenance dinilai per pelaksana (Performed By) — user yang mulai mengerjakan WO pada periode.',
         };
 

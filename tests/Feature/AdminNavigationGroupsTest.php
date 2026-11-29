@@ -25,6 +25,7 @@ class AdminNavigationGroupsTest extends TestCase
         $this->assertSame([
             'Maintenance',
             'Housekeeping',
+            'HSSE',
             'Performance',
             'Master Data',
             'User & Permission',

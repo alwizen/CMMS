@@ -138,6 +138,8 @@ class AdminPanelProvider extends PanelProvider
                 ->icon(Heroicon::OutlinedWrenchScrewdriver),
             NavigationGroup::make('Housekeeping')
                 ->icon(Heroicon::OutlinedSparkles),
+            NavigationGroup::make('HSSE')
+                ->icon(Heroicon::OutlinedFire),
             NavigationGroup::make('Performance')
                 ->icon(Heroicon::OutlinedRocketLaunch),
             NavigationGroup::make('Master Data')

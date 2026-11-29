@@ -55,6 +55,18 @@ class FieldPanelPermissions
     ];
 
     /**
+     * Petugas HSSE: mengisi checklist inspection bulanan sesuai regunya.
+     *
+     * @var list<string>
+     */
+    public const HSSE = [
+        'View:FieldDashboard',
+        'ViewAny:HsseMonthlyInspection',
+        'View:HsseMonthlyInspection',
+        'Update:HsseMonthlyInspection',
+    ];
+
+    /**
      * @var list<string>
      */
     public const SUPER_ADMIN = [
@@ -66,6 +78,7 @@ class FieldPanelPermissions
         $map = [
             'mos' => self::MOS,
             'patra-jasa' => self::PATRA_JASA,
+            'hsse' => self::HSSE,
             'super_admin' => self::SUPER_ADMIN,
         ];
 

@@ -3,7 +3,9 @@
 namespace App\Filament\App\Pages;
 
 use App\Filament\App\Widgets\FieldHousekeepingStatsWidget;
+use App\Filament\App\Widgets\FieldHsseStatsWidget;
 use App\Filament\App\Widgets\FieldRecentHousekeepingPlansWidget;
+use App\Filament\App\Widgets\FieldRecentHsseInspectionsWidget;
 use App\Filament\App\Widgets\FieldRecentWorkOrdersWidget;
 use App\Filament\App\Widgets\FieldStatsOverviewWidget;
 use BackedEnum;
@@ -53,6 +55,11 @@ class FieldDashboard extends BaseDashboard
         if ($user?->can('ViewAny:HousekeepingPlan')) {
             $widgets[] = FieldHousekeepingStatsWidget::class;
             $widgets[] = FieldRecentHousekeepingPlansWidget::class;
+        }
+
+        if ($user?->can('ViewAny:HsseMonthlyInspection')) {
+            $widgets[] = FieldHsseStatsWidget::class;
+            $widgets[] = FieldRecentHsseInspectionsWidget::class;
         }
 
         return $widgets;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\HousekeepingDashboard;
+use App\Filament\Pages\HsseDashboard;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use Filament\Facades\Filament;
@@ -85,6 +86,11 @@ class LoginController extends Controller
         $adminPanel = Filament::getPanel('admin');
 
         if ($user->canAccessPanel($adminPanel)) {
+            // Role lapangan dengan dashboard khusus diarahkan ke dashboardnya.
+            if ($user->hasAnyRole(['spv_hsse', 'ftm'])) {
+                return HsseDashboard::getUrl(panel: 'admin');
+            }
+
             // SPV GOS tidak punya akses ke Maintenance Dashboard (`/admin`),
             // jadi langsung arahkan ke Housekeeping Dashboard.
             if (! $user->hasAnyRole(Dashboard::ALLOWED_ROLES)) {

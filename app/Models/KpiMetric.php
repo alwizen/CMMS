@@ -14,6 +14,7 @@ class KpiMetric extends Model
         KpiRegistry::SOURCE_MAINTENANCE,
         KpiRegistry::SOURCE_HOUSEKEEPING_INDOOR,
         KpiRegistry::SOURCE_HOUSEKEEPING_OUTDOOR,
+        KpiRegistry::SOURCE_HSSE,
     ];
 
     protected $fillable = [

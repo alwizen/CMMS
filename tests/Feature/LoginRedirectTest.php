@@ -58,13 +58,29 @@ class LoginRedirectTest extends TestCase
 
     public function test_supervisor_and_admin_are_redirected_to_admin_panel(): void
     {
-        foreach (['super_admin', 'spv_mos', 'spv_hsse', 'pengawas'] as $role) {
+        foreach (['super_admin', 'spv_mos', 'pengawas'] as $role) {
             $user = $this->makeUser($role);
 
             $this->post('/login', [
                 'email' => $user->email,
                 'password' => 'password',
             ])->assertRedirect('/admin');
+
+            $this->assertAuthenticatedAs($user);
+
+            $this->post('/logout');
+        }
+    }
+
+    public function test_hsse_roles_are_redirected_to_hsse_dashboard(): void
+    {
+        foreach (['spv_hsse', 'ftm'] as $role) {
+            $user = $this->makeUser($role);
+
+            $this->post('/login', [
+                'email' => $user->email,
+                'password' => 'password',
+            ])->assertRedirect('/admin/hsse-dashboard');
 
             $this->assertAuthenticatedAs($user);
 

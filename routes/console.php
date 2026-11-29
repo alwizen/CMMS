@@ -13,3 +13,10 @@ Artisan::command('inspire', function () {
 Schedule::command('work-orders:generate-scheduled')
     ->dailyAt('00:05')
     ->withoutOverlapping();
+
+// Inspection bulanan HSSE otomatis. Command keluar tanpa membuat apa pun bila
+// toggle "Buat Inspection HSSE Otomatis" di Site Setting masih nonaktif atau
+// belum tanggal generate.
+Schedule::command('hsse:generate-monthly')
+    ->dailyAt('00:10')
+    ->withoutOverlapping();
