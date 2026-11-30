@@ -18,6 +18,8 @@ class ApiDailyReportTest extends TestCase
 
     protected HousekeepingArea $area;
 
+    protected HousekeepingPlan $plan;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -36,21 +38,21 @@ class ApiDailyReportTest extends TestCase
             'kpi_class' => 'outdoor',
         ]);
 
-        $plan = HousekeepingPlan::create([
+        $this->plan = HousekeepingPlan::create([
             'housekeeping_area_id' => $this->area->id,
             'plan_date' => '2026-11-18',
             'status' => 'In Progress',
         ]);
 
         HousekeepingPlanTask::create([
-            'housekeeping_plan_id' => $plan->id,
+            'housekeeping_plan_id' => $this->plan->id,
             'name' => 'Sapu Daun',
             'status' => 'Pending',
         ]);
 
         // Approval diberikan setelah checklist dibuat: mengubah pekerjaan
         // membatalkan approval sebelumnya (butuh review ulang).
-        $plan->update([
+        $this->plan->update([
             'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
             'approved_at' => now(),
         ]);
@@ -64,9 +66,20 @@ class ApiDailyReportTest extends TestCase
         return $user;
     }
 
+    /**
+     * Patra-jasa yang ditugaskan ke plan pada tanggal laporan.
+     */
+    protected function petugasAssignedToPlan(): User
+    {
+        $user = $this->makeUser('patra-jasa');
+        $this->plan->users()->attach($user->id);
+
+        return $user;
+    }
+
     public function test_petugas_housekeeping_can_download_daily_report(): void
     {
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $response = $this->get('/api/reports/daily-housekeeping?date=2026-11-18');
 
@@ -115,7 +128,7 @@ class ApiDailyReportTest extends TestCase
             'approved_at' => null,
         ]);
 
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $this->getJson('/api/reports/daily-housekeeping?date=2026-11-18')
             ->assertStatus(422)
@@ -132,7 +145,7 @@ class ApiDailyReportTest extends TestCase
             'approved_at' => now(),
         ]);
 
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $this->getJson('/api/reports/daily-housekeeping?date=2026-11-18')->assertOk();
     }
@@ -144,7 +157,7 @@ class ApiDailyReportTest extends TestCase
             'approved_at' => now(),
         ]);
 
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $this->getJson('/api/reports/daily-housekeeping?date=2026-11-18')
             ->assertStatus(422)
@@ -162,7 +175,7 @@ class ApiDailyReportTest extends TestCase
             'status' => 'Completed',
         ]);
 
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $this->getJson('/api/reports/daily-housekeeping?date=2026-11-18')->assertOk();
     }
@@ -178,7 +191,7 @@ class ApiDailyReportTest extends TestCase
             'status' => 'In Progress',
         ]);
 
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $this->getJson('/api/reports/daily-housekeeping?date=2026-11-18')->assertOk();
     }
@@ -190,11 +203,76 @@ class ApiDailyReportTest extends TestCase
             'approved_at' => null,
         ]);
 
-        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
 
         $this->getJson('/api/reports/daily-housekeeping?date=2026-11-18')
             ->assertStatus(422)
             ->assertJsonPath('success', false);
+    }
+
+    public function test_plans_endpoint_lists_only_visible_plans(): void
+    {
+        $otherArea = HousekeepingArea::create([
+            'company_id' => $this->area->company_id,
+            'code' => 'gudang',
+            'name' => 'Gudang',
+        ]);
+        $otherPlan = HousekeepingPlan::create([
+            'housekeeping_area_id' => $otherArea->id,
+            'plan_date' => '2026-11-18',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $otherPlan->id,
+            'name' => 'Bersih Gudang',
+            'status' => 'Pending',
+        ]);
+        $otherPlan->update([
+            'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
+
+        $response = $this->getJson('/api/reports/daily-housekeeping/plans?date=2026-11-18')
+            ->assertOk()
+            ->assertJsonPath('success', true);
+
+        $ids = collect($response->json('data'))->pluck('id')->all();
+
+        $this->assertSame([$this->plan->id], $ids);
+    }
+
+    public function test_report_can_be_limited_to_selected_plan(): void
+    {
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
+
+        $this->get('/api/reports/daily-housekeeping?date=2026-11-18&plan_ids[]='.$this->plan->id)
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
+
+    public function test_selecting_plan_not_owned_is_forbidden(): void
+    {
+        $otherArea = HousekeepingArea::create([
+            'company_id' => $this->area->company_id,
+            'code' => 'lain',
+            'name' => 'Area Lain',
+        ]);
+        $otherPlan = HousekeepingPlan::create([
+            'housekeeping_area_id' => $otherArea->id,
+            'plan_date' => '2026-11-18',
+            'status' => 'In Progress',
+        ]);
+        $otherPlan->update([
+            'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
+
+        $this->get('/api/reports/daily-housekeeping?date=2026-11-18&plan_ids[]='.$otherPlan->id)
+            ->assertForbidden();
     }
 
     public function test_requires_authentication(): void

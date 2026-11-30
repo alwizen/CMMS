@@ -4,20 +4,54 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\HousekeepingPlanSelection;
 use App\Support\HousekeepingReportGate;
 use App\Support\Report\DailyReport;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 class DailyReportController extends Controller
 {
     /**
+     * Daftar plan housekeeping yang bisa dipilih untuk dicetak pada tanggal
+     * tertentu (dibatasi ke plan milik user).
+     */
+    public function plans(Request $request): JsonResponse
+    {
+        /** @var User|null $user */
+        $user = $request->user();
+
+        abort_unless($this->canAccess($user), 403, 'Anda tidak berhak mengunduh laporan ini.');
+
+        $date = $request->query('date') ?: now()->toDateString();
+
+        $plans = app(DailyReport::class)
+            ->plansForDate($date, $user)
+            ->map(fn ($plan): array => [
+                'id' => $plan->id,
+                'plan_number' => $plan->plan_number,
+                'area' => $plan->area?->name,
+                'supervisor' => $plan->area?->supervisor?->name,
+                'status' => $plan->status,
+                'approval_status' => $plan->approval_status,
+            ])
+            ->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => $plans,
+        ]);
+    }
+
+    /**
      * Generate laporan harian housekeeping untuk aplikasi mobile.
      *
      * Query:
-     * - date  : tanggal laporan (default hari ini)
-     * - scope : housekeeping (default) | all
+     * - date     : tanggal laporan (default hari ini)
+     * - scope    : housekeeping (default) | all
+     * - plan_ids : daftar plan yang dicetak (opsional, default semua milik user)
      *
      * Hanya user housekeeping (patra-jasa) atau role akses penuh yang boleh
      * mengunduh laporan ini.
@@ -31,7 +65,13 @@ class DailyReportController extends Controller
 
         $date = $request->query('date') ?: now()->toDateString();
 
-        $inspection = HousekeepingReportGate::inspect($date);
+        $planIds = HousekeepingPlanSelection::ensureAllowed(
+            HousekeepingPlanSelection::fromRequest($request),
+            $date,
+            $user,
+        );
+
+        $inspection = HousekeepingReportGate::inspect($date, $user);
 
         if (! $inspection['allowed']) {
             return response()->json([
@@ -52,7 +92,7 @@ class DailyReportController extends Controller
 
         $scope = 'housekeeping';
 
-        $report = app(DailyReport::class)->build($date);
+        $report = app(DailyReport::class)->build($date, $planIds, $user);
 
         $pdf = Pdf::loadView('pdf.daily-report', [
             'report' => $report,
