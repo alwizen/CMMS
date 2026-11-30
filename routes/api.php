@@ -110,5 +110,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/housekeeping-areas/{id}/manpowers', [HousekeepingAreaController::class, 'manpowers']);
     Route::get('/housekeeping-areas/{id}/facilities', [HousekeepingAreaController::class, 'facilities']);
 
+    Route::get('/reports/daily-housekeeping/plans', [DailyReportController::class, 'plans']);
     Route::get('/reports/daily-housekeeping', [DailyReportController::class, 'housekeeping']);
 });

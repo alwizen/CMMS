@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Actions\PrintDailyReportAction;
 use App\Filament\Resources\HousekeepingPlans\HousekeepingPlanResource;
 use App\Models\HousekeepingArea;
 use App\Models\HousekeepingPlanTask;
@@ -45,6 +46,13 @@ class HousekeepingReport extends Page implements HasTable
     public function getSubheading(): ?string
     {
         return 'Rekap seluruh item pekerjaan housekeeping dari semua plan harian dalam satu halaman.';
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            PrintDailyReportAction::make('housekeeping'),
+        ];
     }
 
     public function table(Table $table): Table

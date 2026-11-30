@@ -5,27 +5,57 @@ namespace App\Support\Report;
 use App\Models\HousekeepingPlan;
 use App\Models\HousekeepingPlanTask;
 use App\Models\MaintenanceRequest;
+use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderActivity;
+use App\Support\HousekeepingVisibility;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
  * Menyusun data Laporan Harian (maintenance + housekeeping) untuk satu tanggal.
+ *
+ * Bagian housekeeping dibatasi ke plan yang boleh dilihat user (`$user`) dan
+ * bisa dipersempit ke plan tertentu (`$planIds`). Bila keduanya null, seluruh
+ * plan approved pada tanggal tersebut ikut (perilaku lama).
  */
 class DailyReport
 {
-    public function build(CarbonInterface|string $date): array
+    /**
+     * @param  array<int, int>|null  $planIds
+     */
+    public function build(CarbonInterface|string $date, ?array $planIds = null, ?User $user = null): array
     {
         $day = Carbon::parse($date)->startOfDay();
 
         return [
             'date' => $day,
             'maintenance' => $this->maintenance($day),
-            'housekeeping' => $this->housekeeping($day),
+            'housekeeping' => $this->housekeeping($day, $planIds, $user),
             'requests' => $this->requests($day),
         ];
+    }
+
+    /**
+     * Daftar plan yang bisa dipilih untuk dicetak pada tanggal tertentu.
+     * Hanya plan yang disetujui SPV GOS dan terlihat oleh user.
+     *
+     * @return Collection<int, HousekeepingPlan>
+     */
+    public function plansForDate(CarbonInterface|string $date, ?User $user = null): Collection
+    {
+        $day = Carbon::parse($date)->startOfDay();
+
+        [$started, $active, $completed] = $this->resolvePlans($day, $user);
+
+        return $started
+            ->merge($active)
+            ->merge($completed)
+            ->unique('id')
+            ->sortBy('plan_date')
+            ->values();
     }
 
     protected function maintenance(CarbonInterface $day): array
@@ -63,52 +93,92 @@ class DailyReport
         ];
     }
 
-    protected function housekeeping(CarbonInterface $day): array
+    /**
+     * Ambil plan (started/active/completed) yang muncul pada laporan tanggal
+     * tertentu, dengan batas visibilitas user dan filter plan terpilih.
+     *
+     * @param  array<int, int>|null  $planIds
+     * @return array{0: Collection<int, HousekeepingPlan>, 1: Collection<int, HousekeepingPlan>, 2: Collection<int, HousekeepingPlan>}
+     */
+    protected function resolvePlans(CarbonInterface $day, ?User $user = null, ?array $planIds = null): array
     {
         $with = ['area.company', 'area.supervisor', 'approvedBy:id,name', 'tasks.facility'];
+
+        $planIds = $planIds ?: null;
 
         // Laporan hanya memuat plan yang sudah direview & disetujui SPV GOS.
         // Plan yang masih menunggu/ditolak tidak menahan laporan, cukup
         // dilewati (lihat HousekeepingReportGate untuk daftar yang dilewati).
-        $approved = fn ($query) => $query->where(
-            'approval_status',
-            HousekeepingPlan::APPROVAL_APPROVED,
-        );
+        $apply = function (Builder $query) use ($user, $planIds): Builder {
+            $query->where('approval_status', HousekeepingPlan::APPROVAL_APPROVED);
+
+            if ($user !== null) {
+                HousekeepingVisibility::scopePlans($query, $user);
+            }
+
+            if ($planIds !== null) {
+                $query->whereIn('id', $planIds);
+            }
+
+            return $query;
+        };
 
         // Plan yang dimulai pada tanggal laporan.
-        $started = HousekeepingPlan::query()
-            ->whereDate('plan_date', $day)
-            ->tap($approved)
-            ->with($with)
-            ->orderBy('id')
-            ->get();
+        $started = $apply(
+            HousekeepingPlan::query()
+                ->whereDate('plan_date', $day)
+                ->with($with)
+                ->orderBy('id'),
+        )->get();
 
         // Seluruh pekerjaan yang masih berjalan pada tanggal laporan, termasuk
         // yang sudah melewati SLA agar tidak ada pekerjaan yang "hilang" dari
         // laporan harian. Plan dengan SLA 14 hari tetap muncul setiap hari
         // sampai benar-benar selesai.
-        $active = HousekeepingPlan::query()
-            ->whereDate('plan_date', '<=', $day)
-            ->where('status', '!=', HousekeepingPlan::STATUSES['Completed'])
-            ->tap($approved)
-            ->with($with)
-            ->orderBy('plan_date')
-            ->get();
+        $active = $apply(
+            HousekeepingPlan::query()
+                ->whereDate('plan_date', '<=', $day)
+                ->where('status', '!=', HousekeepingPlan::STATUSES['Completed'])
+                ->with($with)
+                ->orderBy('plan_date'),
+        )->get();
 
         // Plan yang selesai pada tanggal laporan (task terakhir Done di hari itu).
-        $completedPlans = HousekeepingPlan::query()
-            ->whereDate('plan_date', '<=', $day)
-            ->where('status', HousekeepingPlan::STATUSES['Completed'])
-            ->tap($approved)
-            ->with($with)
-            ->orderBy('plan_date')
-            ->get()
+        $completedPlans = $apply(
+            HousekeepingPlan::query()
+                ->whereDate('plan_date', '<=', $day)
+                ->where('status', HousekeepingPlan::STATUSES['Completed'])
+                ->with($with)
+                ->orderBy('plan_date'),
+        )->get()
             ->filter(fn (HousekeepingPlan $plan): bool => $plan->completed_at?->toDateString() === $day->toDateString());
+
+        return [$started, $active, $completedPlans];
+    }
+
+    /**
+     * @param  array<int, int>|null  $planIds
+     */
+    protected function housekeeping(CarbonInterface $day, ?array $planIds = null, ?User $user = null): array
+    {
+        $planIds = $planIds ?: null;
+
+        [$started, $active, $completedPlans] = $this->resolvePlans($day, $user, $planIds);
 
         // Task yang selesai pada tanggal laporan (bisa dari plan mana pun).
         $completedTasks = HousekeepingPlanTask::query()
             ->whereDate('completed_at', $day)
-            ->whereHas('plan', $approved)
+            ->whereHas('plan', function (Builder $query) use ($user, $planIds): void {
+                $query->where('approval_status', HousekeepingPlan::APPROVAL_APPROVED);
+
+                if ($user !== null) {
+                    HousekeepingVisibility::scopePlans($query, $user);
+                }
+
+                if ($planIds !== null) {
+                    $query->whereIn('id', $planIds);
+                }
+            })
             ->with(['plan.area.company', 'plan.area.supervisor', 'facility'])
             ->orderBy('completed_at')
             ->get();

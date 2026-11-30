@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\HousekeepingPlanSelection;
 use App\Support\HousekeepingReportGate;
 use App\Support\Report\DailyReport;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -11,18 +12,30 @@ class FieldDailyReportPdfController extends Controller
 {
     /**
      * Laporan harian housekeeping untuk panel lapangan (`/app`).
+     *
+     * Query:
+     * - date     : tanggal laporan (default hari ini)
+     * - plan_ids : daftar plan yang dicetak (opsional, default semua milik user)
      */
     public function __invoke(Request $request)
     {
+        $user = $request->user();
+
         abort_unless(
-            $request->user()?->can('View:HousekeepingReport'),
+            $user?->can('View:HousekeepingReport'),
             403,
             'Anda tidak berhak mengunduh laporan ini.',
         );
 
         $date = $request->query('date') ?: now()->toDateString();
 
-        $inspection = HousekeepingReportGate::inspect($date);
+        $planIds = HousekeepingPlanSelection::ensureAllowed(
+            HousekeepingPlanSelection::fromRequest($request),
+            $date,
+            $user,
+        );
+
+        $inspection = HousekeepingReportGate::inspect($date, $user);
 
         abort_unless(
             $inspection['allowed'],
@@ -30,7 +43,7 @@ class FieldDailyReportPdfController extends Controller
             HousekeepingReportGate::message($inspection),
         );
 
-        $report = app(DailyReport::class)->build($date);
+        $report = app(DailyReport::class)->build($date, $planIds, $user);
 
         $pdf = Pdf::loadView('pdf.daily-report', [
             'report' => $report,

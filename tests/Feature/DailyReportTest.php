@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Dashboard;
 use App\Filament\Pages\HousekeepingDashboard;
+use App\Filament\Pages\HousekeepingReport;
 use App\Models\Area;
 use App\Models\Company;
 use App\Models\Equipment;
@@ -564,5 +565,163 @@ class DailyReportTest extends TestCase
         Livewire::test(HousekeepingDashboard::class)
             ->assertOk()
             ->assertActionExists('printDailyReport_housekeeping');
+    }
+
+    public function test_admin_report_page_has_print_action(): void
+    {
+        Gate::before(fn () => true);
+        $this->actingAs($this->user);
+
+        Livewire::test(HousekeepingReport::class)
+            ->assertOk()
+            ->assertActionExists('printDailyReport_housekeeping');
+    }
+
+    public function test_print_action_redirects_with_selected_plan(): void
+    {
+        Gate::before(fn () => true);
+        $this->actingAs($this->user);
+
+        $area = HousekeepingArea::create([
+            'company_id' => $this->equipment->area->company_id,
+            'code' => 'action',
+            'name' => 'Area Action',
+        ]);
+        $plan = HousekeepingPlan::create([
+            'housekeeping_area_id' => $area->id,
+            'plan_date' => '2026-11-16',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $plan->id,
+            'name' => 'Tugas Action',
+            'status' => 'In Progress',
+        ]);
+        $plan->update([
+            'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        Livewire::test(HousekeepingDashboard::class)
+            ->callAction('printDailyReport_housekeeping', data: [
+                'date' => '2026-11-16',
+                'all' => false,
+                'plan_ids' => [$plan->id],
+            ])
+            ->assertHasNoActionErrors()
+            ->assertRedirect(route('daily-report.pdf', [
+                'date' => '2026-11-16',
+                'scope' => 'housekeeping',
+                'plan_ids' => [$plan->id],
+            ]));
+
+        Livewire::test(HousekeepingDashboard::class)
+            ->callAction('printDailyReport_housekeeping', data: [
+                'date' => '2026-11-16',
+                'all' => true,
+            ])
+            ->assertHasNoActionErrors()
+            ->assertRedirect(route('daily-report.pdf', [
+                'date' => '2026-11-16',
+                'scope' => 'housekeeping',
+            ]));
+    }
+
+    public function test_housekeeping_can_be_limited_to_selected_plans(): void
+    {
+        $area = HousekeepingArea::create([
+            'company_id' => $this->equipment->area->company_id,
+            'code' => 'pilih',
+            'name' => 'Area Pilih',
+        ]);
+
+        $planA = HousekeepingPlan::create([
+            'housekeeping_area_id' => $area->id,
+            'plan_date' => '2026-11-16',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $planA->id,
+            'name' => 'Tugas A',
+            'status' => 'In Progress',
+        ]);
+
+        $planB = HousekeepingPlan::create([
+            'housekeeping_area_id' => $area->id,
+            'plan_date' => '2026-11-16',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $planB->id,
+            'name' => 'Tugas B',
+            'status' => 'In Progress',
+        ]);
+
+        foreach ([$planA, $planB] as $plan) {
+            $plan->update([
+                'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+                'approved_at' => now(),
+            ]);
+        }
+
+        $all = app(DailyReport::class)->build('2026-11-16');
+        $this->assertSame(2, $all['housekeeping']['plans']);
+
+        $onlyB = app(DailyReport::class)->build('2026-11-16', [$planB->id]);
+        $this->assertSame([$planB->id], $onlyB['housekeeping']['plans_active']->pluck('id')->all());
+        $this->assertSame(['Tugas B'], $onlyB['housekeeping']['tasks_today']->pluck('name')->all());
+    }
+
+    public function test_housekeeping_scopes_plans_to_user_visibility(): void
+    {
+        $owner = User::factory()->create(['status' => true]);
+        $owner->assignRole(Role::findOrCreate('patra-jasa', 'web'));
+
+        $areaA = HousekeepingArea::create([
+            'company_id' => $this->equipment->area->company_id,
+            'code' => 'vis-a',
+            'name' => 'Area A',
+        ]);
+        $areaB = HousekeepingArea::create([
+            'company_id' => $this->equipment->area->company_id,
+            'code' => 'vis-b',
+            'name' => 'Area B',
+        ]);
+
+        $planA = HousekeepingPlan::create([
+            'housekeeping_area_id' => $areaA->id,
+            'plan_date' => '2026-11-16',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $planA->id,
+            'name' => 'Tugas A',
+            'status' => 'In Progress',
+        ]);
+        $planA->update(['approval_status' => HousekeepingPlan::APPROVAL_APPROVED, 'approved_at' => now()]);
+
+        $planB = HousekeepingPlan::create([
+            'housekeeping_area_id' => $areaB->id,
+            'plan_date' => '2026-11-16',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $planB->id,
+            'name' => 'Tugas B',
+            'status' => 'In Progress',
+        ]);
+        $planB->update(['approval_status' => HousekeepingPlan::APPROVAL_APPROVED, 'approved_at' => now()]);
+
+        // User hanya ditugaskan ke plan A.
+        $planA->users()->attach($owner->id);
+
+        $scoped = app(DailyReport::class)->build('2026-11-16', null, $owner);
+        $this->assertSame([$planA->id], $scoped['housekeeping']['plans_active']->pluck('id')->all());
+
+        $options = app(DailyReport::class)->plansForDate('2026-11-16', $owner);
+        $this->assertSame([$planA->id], $options->pluck('id')->all());
+
+        $unscoped = app(DailyReport::class)->build('2026-11-16');
+        $this->assertSame(2, $unscoped['housekeeping']['plans']);
     }
 }
