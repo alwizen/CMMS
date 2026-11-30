@@ -394,7 +394,7 @@
                 <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent"></div>
             </div>
 
-            <div class="relative mx-auto w-full max-w-7xl px-5 py-12 sm:px-8 sm:py-16">
+            <div class="relative mx-auto w-full max-w-7xl px-5 pb-12 pt-24 sm:px-8 sm:py-16">
                 <div class="reveal is-visible max-w-2xl">
                     <div class="flex items-center gap-3 text-[11px] font-semibold uppercase tracking-[0.18em] text-gold">
                         <span class="h-px w-8 bg-gold"></span>
@@ -466,11 +466,6 @@
                             panel lapangan agar teknisi dan petugas bisa bekerja langsung dari lokasi.
                         </p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-4 text-[12px] text-ink/70">
-                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-ink" aria-hidden="true"></span> Panel admin</span>
-                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-sky" aria-hidden="true"></span> Panel lapangan</span>
-                        <span class="flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-brand" aria-hidden="true"></span> Keduanya</span>
-                    </div>
                 </div>
 
                 <div class="reveal mt-8">
@@ -505,20 +500,8 @@
 
                                 <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                                     @foreach ($group['items'] as $item)
-                                        @php
-                                            $badge = match ($item['panel']) {
-                                                'Admin' => 'border-ink/10 bg-ink/[0.06] text-ink/80',
-                                                'Lapangan' => 'border-sky/25 bg-sky/10 text-sky',
-                                                default => 'border-brand/20 bg-brand/10 text-brand-2',
-                                            };
-                                        @endphp
                                         <article class="flex flex-col rounded-xl border border-rule bg-white p-5 transition-colors hover:border-ink/25">
-                                            <div class="flex items-start justify-between gap-3">
-                                                <h3 class="text-[14px] font-semibold leading-snug">{{ $item['name'] }}</h3>
-                                                <span class="shrink-0 rounded-md border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.08em] {{ $badge }}">
-                                                    {{ $item['panel'] }}
-                                                </span>
-                                            </div>
+                                            <h3 class="text-[14px] font-semibold leading-snug">{{ $item['name'] }}</h3>
                                             <p class="mt-2 text-[12.5px] leading-relaxed text-ink/70">{{ $item['desc'] }}</p>
                                         </article>
                                     @endforeach
