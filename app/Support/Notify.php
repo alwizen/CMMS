@@ -15,6 +15,9 @@ class Notify
     /** Supervisor housekeeping (Plan Harian GOS / General Office Services). */
     public const HOUSEKEEPING_SUPERVISOR_ROLE = 'spv_gos';
 
+    /** Petugas HSSE (pengisi checklist inspection bulanan). */
+    public const HSSE_ROLE = 'hsse';
+
     public const FALLBACK_ROLE = 'super_admin';
 
     /**
@@ -38,6 +41,33 @@ class Notify
     public static function housekeepingSupervisors(): Collection
     {
         return static::forRole(self::HOUSEKEEPING_SUPERVISOR_ROLE);
+    }
+
+    /**
+     * Petugas HSSE yang menerima notifikasi inspection bulanan baru.
+     *
+     * @return Collection<int, User>
+     */
+    public static function hsseTeam(): Collection
+    {
+        return static::forRole(self::HSSE_ROLE);
+    }
+
+    /**
+     * User aktif pemilik fungsi tertentu (pool pengerjaan Work Order).
+     *
+     * @return Collection<int, User>
+     */
+    public static function forFungsi(?string $fungsi): Collection
+    {
+        if (blank($fungsi)) {
+            return collect();
+        }
+
+        return User::query()
+            ->where('status', true)
+            ->where('fungsi', $fungsi)
+            ->get();
     }
 
     /**
