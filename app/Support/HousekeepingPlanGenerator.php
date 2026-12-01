@@ -161,7 +161,7 @@ class HousekeepingPlanGenerator
 
         $tasks = $this->tasksForRequest($request);
 
-        return DB::transaction(function () use ($request, $tasks, $date, $manpowerIds, $createdBy, $userIds): HousekeepingPlan {
+        $plan = DB::transaction(function () use ($request, $tasks, $date, $manpowerIds, $createdBy, $userIds): HousekeepingPlan {
             $plan = HousekeepingPlan::create([
                 'housekeeping_area_id' => $request->housekeeping_area_id,
                 'plan_date' => $date->toDateString(),
@@ -179,6 +179,11 @@ class HousekeepingPlanGenerator
 
             return $plan;
         });
+
+        // Petugas yang ditugaskan diberi tahu setelah plan tersimpan.
+        $plan->notifyAssigned();
+
+        return $plan;
     }
 
     /**

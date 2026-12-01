@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Notifications\HousekeepingPlanAssignedNotification;
 use App\Notifications\HousekeepingPlanPendingNotification;
 use App\Observers\HousekeepingPlanObserver;
 use App\Support\DocumentNumber;
@@ -140,6 +141,24 @@ class HousekeepingPlan extends Model
     public function hasStartedWork(): bool
     {
         return $this->status !== self::STATUSES['Draft'];
+    }
+
+    /**
+     * Beri tahu petugas housekeeping (patra-jasa) yang ditugaskan ke plan.
+     */
+    public function notifyAssigned(): void
+    {
+        $recipients = $this->users()
+            ->where('users.status', true)
+            ->get()
+            ->unique('id')
+            ->values();
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        Notification::send($recipients, new HousekeepingPlanAssignedNotification($this));
     }
 
     /**

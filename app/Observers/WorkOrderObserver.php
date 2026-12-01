@@ -6,6 +6,7 @@ use App\Models\MaintenanceHistory;
 use App\Models\MaintenanceRequest;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderFinding;
+use App\Notifications\WorkOrderCreatedNotification;
 use App\Notifications\WorkOrderPendingReviewNotification;
 use App\Support\DocumentNumber;
 use App\Support\Notify;
@@ -13,6 +14,22 @@ use Illuminate\Support\Facades\Notification;
 
 class WorkOrderObserver
 {
+    /**
+     * Notifikasi "WO baru" per-WO. Dimatikan sementara saat generator membuat
+     * banyak WO sekaligus agar penerima cukup menerima satu email ringkasan.
+     */
+    protected static bool $notifyOnCreate = true;
+
+    public static function suppressCreatedNotifications(): void
+    {
+        static::$notifyOnCreate = false;
+    }
+
+    public static function restoreCreatedNotifications(): void
+    {
+        static::$notifyOnCreate = true;
+    }
+
     public function creating(WorkOrder $workOrder): void
     {
         if (! $workOrder->work_order_number) {
@@ -48,6 +65,29 @@ class WorkOrderObserver
         if (strcasecmp((string) $workOrder->status, WorkOrder::STATUSES['In Progress']) === 0) {
             $this->registerActingExecutor($workOrder);
         }
+
+        // WO baru (belum dikerjakan) diberitahukan ke user aktif pada fungsi WO.
+        if (strcasecmp((string) $workOrder->status, WorkOrder::STATUSES['Pending']) === 0) {
+            $this->notifyCreated($workOrder);
+        }
+    }
+
+    /**
+     * Kirim notifikasi WO baru ke user aktif pemilik fungsi WO.
+     */
+    protected function notifyCreated(WorkOrder $workOrder): void
+    {
+        if (! static::$notifyOnCreate) {
+            return;
+        }
+
+        $recipients = Notify::forFungsi($workOrder->fungsi);
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        Notification::send($recipients, new WorkOrderCreatedNotification($workOrder));
     }
 
     public function updated(WorkOrder $workOrder): void

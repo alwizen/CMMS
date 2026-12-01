@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\EquipmentTypes\Tables;
 
+use App\Filament\Resources\EquipmentTypes\RelationManagers\EquipmentRelationManager;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Guava\FilamentModalRelationManagers\Actions\RelationManagerAction;
 
 class EquipmentTypesTable
 {
@@ -51,12 +54,18 @@ class EquipmentTypesTable
                     ->label('Status'),
             ])
             ->recordActions([
+                RelationManagerAction::make('equipment-relation-manager')
+                    ->label('List Equipment')
+                    ->icon(Heroicon::OutlinedListBullet)
+                    ->compact()
+                    ->modalWidth('7xl')
+                    ->relationManager(EquipmentRelationManager::class),
                 EditAction::make(),
             ])
-        ->toolbarActions([
-            BulkActionGroup::make([
-                DeleteBulkAction::make(),
-            ]),
-        ]);
+            ->toolbarActions([
+                BulkActionGroup::make([
+                    DeleteBulkAction::make(),
+                ]),
+            ]);
     }
 }

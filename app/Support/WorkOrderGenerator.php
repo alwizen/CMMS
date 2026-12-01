@@ -8,8 +8,12 @@ use App\Models\EquipmentType;
 use App\Models\User;
 use App\Models\WorkOrder;
 use App\Models\WorkOrderActivity;
+use App\Notifications\WorkOrderBatchCreatedNotification;
+use App\Observers\WorkOrderObserver;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 class WorkOrderGenerator
 {
@@ -200,6 +204,9 @@ class WorkOrderGenerator
             'equipment' => 0,
         ];
 
+        /** @var array<int, WorkOrder> $createdWorkOrders */
+        $createdWorkOrders = [];
+
         $workdays = Workday::workdaysBetween($from, $to, $skipWeekend);
 
         if ($workdays === []) {
@@ -217,74 +224,114 @@ class WorkOrderGenerator
             ])
             ->get();
 
-        foreach ($types as $type) {
-            $fungsi = trim((string) $type->fungsi);
+        WorkOrderObserver::suppressCreatedNotifications();
 
-            if ($fungsi === '' || ! User::query()->where('status', true)->where('fungsi', $fungsi)->exists()) {
-                continue;
-            }
+        try {
+            foreach ($types as $type) {
+                $fungsi = trim((string) $type->fungsi);
 
-            $intervals = $type->activities->pluck('interval')->unique()->values();
+                if ($fungsi === '' || ! User::query()->where('status', true)->where('fungsi', $fungsi)->exists()) {
+                    continue;
+                }
 
-            if ($intervals->isEmpty()) {
-                continue;
-            }
+                $intervals = $type->activities->pluck('interval')->unique()->values();
 
-            $result['types']++;
+                if ($intervals->isEmpty()) {
+                    continue;
+                }
 
-            foreach ($type->equipment as $equipment) {
-                $result['equipment']++;
+                $result['types']++;
 
-                foreach ($intervals as $interval) {
-                    $activities = $type->activities->where('interval', $interval)->values();
+                foreach ($type->equipment as $equipment) {
+                    $result['equipment']++;
 
-                    if ($activities->isEmpty()) {
-                        continue;
-                    }
+                    foreach ($intervals as $interval) {
+                        $activities = $type->activities->where('interval', $interval)->values();
 
-                    foreach ($workdays as $day) {
-                        $startAt = $day->copy()->setTimeFromTimeString($startTime);
-
-                        if ($this->hasDuplicate($equipment->id, $interval, $startAt, $fungsi)) {
-                            $result['existing']++;
-
+                        if ($activities->isEmpty()) {
                             continue;
                         }
 
-                        DB::transaction(function () use ($equipment, $activities, $interval, $startAt, $expiredDays, $issuedBy, $fungsi): void {
-                            $workOrder = WorkOrder::create([
-                                'equipment_id' => $equipment->id,
-                                'issued_by' => $issuedBy,
-                                'technician_coordinator_id' => null,
-                                'fungsi' => $fungsi,
-                                'classification' => 'Preventive',
-                                'interval' => $interval,
-                                'start_at' => $startAt,
-                                'expired_days' => $expiredDays > 0 ? $expiredDays : null,
-                                'expired_at' => $expiredDays > 0 ? $startAt->copy()->addDays($expiredDays) : null,
-                                'note' => 'Dibuat otomatis oleh scheduler ('.$interval.')',
-                                'status' => WorkOrder::STATUSES['Pending'],
-                            ]);
+                        foreach ($workdays as $day) {
+                            $startAt = $day->copy()->setTimeFromTimeString($startTime);
 
-                            foreach ($activities as $activity) {
-                                WorkOrderActivity::create([
-                                    'work_order_id' => $workOrder->id,
-                                    'activity_id' => $activity->id,
-                                    'name' => $activity->name,
-                                    'reference' => $activity->reference,
-                                    'unit' => $activity->unit,
-                                    'executed' => false,
-                                ]);
+                            if ($this->hasDuplicate($equipment->id, $interval, $startAt, $fungsi)) {
+                                $result['existing']++;
+
+                                continue;
                             }
-                        });
 
-                        $result['created']++;
+                            $workOrder = DB::transaction(function () use ($equipment, $activities, $interval, $startAt, $expiredDays, $issuedBy, $fungsi): WorkOrder {
+                                $workOrder = WorkOrder::create([
+                                    'equipment_id' => $equipment->id,
+                                    'issued_by' => $issuedBy,
+                                    'technician_coordinator_id' => null,
+                                    'fungsi' => $fungsi,
+                                    'classification' => 'Preventive',
+                                    'interval' => $interval,
+                                    'start_at' => $startAt,
+                                    'expired_days' => $expiredDays > 0 ? $expiredDays : null,
+                                    'expired_at' => $expiredDays > 0 ? $startAt->copy()->addDays($expiredDays) : null,
+                                    'note' => 'Dibuat otomatis oleh scheduler ('.$interval.')',
+                                    'status' => WorkOrder::STATUSES['Pending'],
+                                ]);
+
+                                foreach ($activities as $activity) {
+                                    WorkOrderActivity::create([
+                                        'work_order_id' => $workOrder->id,
+                                        'activity_id' => $activity->id,
+                                        'name' => $activity->name,
+                                        'reference' => $activity->reference,
+                                        'unit' => $activity->unit,
+                                        'executed' => false,
+                                    ]);
+                                }
+
+                                return $workOrder;
+                            });
+
+                            $createdWorkOrders[] = $workOrder;
+                            $result['created']++;
+                        }
                     }
                 }
             }
+        } finally {
+            WorkOrderObserver::restoreCreatedNotifications();
         }
 
+        $this->notifyCreatedBatch($createdWorkOrders);
+
         return $result;
+    }
+
+    /**
+     * Kirim satu email ringkasan per fungsi untuk WO yang dibuat otomatis
+     * dalam satu batch (menghindari spam email per WO).
+     *
+     * @param  array<int, WorkOrder>  $workOrders
+     */
+    protected function notifyCreatedBatch(array $workOrders): void
+    {
+        if ($workOrders === []) {
+            return;
+        }
+
+        $workOrders = collect($workOrders)
+            ->filter(fn (WorkOrder $workOrder): bool => filled($workOrder->fungsi))
+            ->values();
+
+        $workOrders
+            ->groupBy('fungsi')
+            ->each(function (Collection $group, string $fungsi): void {
+                $recipients = Notify::forFungsi($fungsi);
+
+                if ($recipients->isEmpty()) {
+                    return;
+                }
+
+                Notification::send($recipients, new WorkOrderBatchCreatedNotification($fungsi, $group->pluck('id')->all()));
+            });
     }
 
     /**

@@ -5,9 +5,11 @@ namespace App\Support;
 use App\Models\HsseEquipmentType;
 use App\Models\HsseInspectionItem;
 use App\Models\HsseMonthlyInspection;
+use App\Notifications\HsseMonthlyInspectionCreatedNotification;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * Membuat inspection bulanan HSSE: satu inspection per periode (YYYY-MM)
@@ -57,7 +59,9 @@ class HsseMonthlyInspectionGenerator
             ];
         }
 
-        return DB::transaction(function () use ($period, $generatedBy, $existing, $types): array {
+        $isNew = $existing === null;
+
+        $result = DB::transaction(function () use ($period, $generatedBy, $existing, $types): array {
             if ($existing !== null) {
                 // Regenerate: buang item lama lalu isi ulang dari master terbaru.
                 $existing->items()->delete();
@@ -80,6 +84,27 @@ class HsseMonthlyInspectionGenerator
                 'skipped' => null,
             ];
         });
+
+        // Hanya inspection yang benar-benar baru yang diberitahukan ke petugas HSSE.
+        if ($isNew && $result['inspection'] !== null) {
+            $this->notifyCreated($result['inspection']);
+        }
+
+        return $result;
+    }
+
+    /**
+     * Beri tahu petugas HSSE bahwa inspection bulanan baru sudah dibuat.
+     */
+    protected function notifyCreated(HsseMonthlyInspection $inspection): void
+    {
+        $recipients = Notify::hsseTeam();
+
+        if ($recipients->isEmpty()) {
+            return;
+        }
+
+        Notification::send($recipients, new HsseMonthlyInspectionCreatedNotification($inspection));
     }
 
     /**
