@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HsseMonthlyInspections\Tables;
 
 use App\Models\HsseMonthlyInspection;
+use Filament\Actions\DeleteAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -67,6 +68,7 @@ class HsseMonthlyInspectionsTable
             ])
             ->recordActions([
                 ViewAction::make(),
+                DeleteAction::make()
             ])
             ->emptyStateHeading('Belum ada inspection bulanan')
             ->emptyStateDescription('Gunakan tombol "Generate Inspection" untuk membuat inspection periode berjalan.');
