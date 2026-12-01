@@ -396,7 +396,7 @@
                 <div class="card-head">
                     <span class="badge">Masuk</span>
                     <h2>Selamat datang kembali</h2>
-                    <p>Gunakan akun yang sudah terdaftar. Sistem akan mengarahkan Anda ke panel yang sesuai.</p>
+                    <p>Gunakan akun yang sudah terdaftar.</p>
                 </div>
 
                 @if (session('status'))

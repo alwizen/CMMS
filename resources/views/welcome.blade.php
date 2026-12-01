@@ -300,12 +300,12 @@
                         </button>
                     </form>
                 @else
-                    <a href="/login" class="inline-flex min-h-11 items-center rounded-lg px-3.5 text-[13px] font-medium text-ink/70 transition-colors hover:bg-mist hover:text-ink">
+                    <a href="/login" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-ink-2">
                         Masuk
                     </a>
-                    <a href="/admin" class="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-ink px-4 text-[13px] font-semibold text-white transition-colors hover:bg-ink-2">
+                    {{-- <a href="/admin" class="inline-flex min-h-11 items-center rounded-lg px-3.5 text-[13px] font-medium text-ink/70 transition-colors hover:bg-mist hover:text-ink">
                         Panel admin
-                    </a>
+                    </a> --}}
                 @endif
             </div>
 
