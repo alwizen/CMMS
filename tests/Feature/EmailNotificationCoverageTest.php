@@ -15,10 +15,12 @@ use App\Models\HousekeepingTask;
 use App\Models\HsseChecklistItem;
 use App\Models\HsseEquipment;
 use App\Models\HsseEquipmentType;
+use App\Models\MaintenanceRequest;
 use App\Models\Regu;
 use App\Models\Setting;
 use App\Models\User;
 use App\Models\WorkOrder;
+use App\Notifications\EquipmentDowntimeNotification;
 use App\Notifications\HousekeepingPlanAssignedNotification;
 use App\Notifications\HsseMonthlyInspectionCreatedNotification;
 use App\Notifications\WorkOrderBatchCreatedNotification;
@@ -205,6 +207,49 @@ class EmailNotificationCoverageTest extends TestCase
         $this->assertTrue($plan->users()->whereKey($pj->id)->exists());
         Notification::assertSentTo($pj, HousekeepingPlanAssignedNotification::class);
         Notification::assertNotSentTo($bukanPj, HousekeepingPlanAssignedNotification::class);
+    }
+
+    public function test_downtime_approval_notifies_all_users_except_patra_jasa(): void
+    {
+        Notification::fake();
+        Role::findOrCreate('patra-jasa', 'web');
+
+        $company = Company::create(['code' => 'CO', 'name' => 'Demo Company']);
+        $area = Area::create(['company_id' => $company->id, 'code' => 'AR', 'name' => 'Demo Area']);
+        $type = EquipmentType::create(['code' => 'pump', 'name' => 'Pompa']);
+        $equipment = Equipment::create([
+            'area_id' => $area->id,
+            'equipment_type_id' => $type->id,
+            'tag_number' => 'P-101',
+        ]);
+
+        $reporter = User::factory()->create(['status' => true]);
+        $other = User::factory()->create(['status' => true]);
+        $patraJasa = User::factory()->create(['status' => true]);
+        $patraJasa->assignRole('patra-jasa');
+
+        $request = MaintenanceRequest::create([
+            'equipment_id' => $equipment->id,
+            'reported_by' => $reporter->id,
+            'operation_status' => 'Running',
+            'description' => 'Pompa perlu perbaikan',
+            'damage_date' => today()->toDateString(),
+            'status' => MaintenanceRequest::STATUSES['Open'],
+        ]);
+
+        $request->update([
+            'status' => MaintenanceRequest::STATUSES['Approved'],
+            'approved_by' => $reporter->id,
+            'approved_at' => now(),
+            'downtime_allowed' => true,
+            'downtime_estimated_minutes' => 120,
+        ]);
+
+        foreach ([$reporter, $other] as $recipient) {
+            Notification::assertSentTo($recipient, EquipmentDowntimeNotification::class);
+        }
+
+        Notification::assertNotSentTo($patraJasa, EquipmentDowntimeNotification::class);
     }
 
     public function test_hsse_monthly_generation_notifies_hsse_team(): void

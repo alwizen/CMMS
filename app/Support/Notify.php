@@ -18,6 +18,9 @@ class Notify
     /** Petugas HSSE (pengisi checklist inspection bulanan). */
     public const HSSE_ROLE = 'hsse';
 
+    /** Role yang tidak menerima notifikasi downtime equipment. */
+    public const DOWNTIME_EXCLUDED_ROLE = 'patra-jasa';
+
     public const FALLBACK_ROLE = 'super_admin';
 
     /**
@@ -51,6 +54,23 @@ class Notify
     public static function hsseTeam(): Collection
     {
         return static::forRole(self::HSSE_ROLE);
+    }
+
+    /**
+     * Seluruh user aktif kecuali role yang dikecualikan (patra-jasa) untuk
+     * notifikasi downtime equipment.
+     *
+     * @return Collection<int, User>
+     */
+    public static function downtimeRecipients(): Collection
+    {
+        return User::query()
+            ->where('status', true)
+            ->whereDoesntHave(
+                'roles',
+                fn ($query) => $query->where('name', self::DOWNTIME_EXCLUDED_ROLE),
+            )
+            ->get();
     }
 
     /**

@@ -144,6 +144,8 @@ class MaintenanceRequestController extends Controller
             'impact' => 'nullable|string|max:5000',
             'early_action' => 'nullable|string|max:5000',
             'status' => 'sometimes|string|in:'.implode(',', array_keys(MaintenanceRequest::STATUSES)),
+            'downtime_allowed' => 'sometimes|boolean',
+            'downtime_estimated_minutes' => 'nullable|integer|min:1',
             'photo' => 'nullable|array',
             'photo.*' => 'image|mimes:jpeg,png,jpg,gif|max:5120',
         ]);
@@ -157,7 +159,13 @@ class MaintenanceRequestController extends Controller
             'equipment_condition',
             'impact',
             'early_action',
+            'downtime_allowed',
+            'downtime_estimated_minutes',
         ]);
+
+        if (array_key_exists('downtime_allowed', $data) && ! $data['downtime_allowed']) {
+            $data['downtime_estimated_minutes'] = null;
+        }
 
         if ($request->filled('status') && $request->status !== $maintenanceRequest->status) {
             $this->applyStatusChange($request, $maintenanceRequest, $request->status);
@@ -256,10 +264,18 @@ class MaintenanceRequestController extends Controller
             "Perubahan status dari {$current} ke {$status} tidak diizinkan.",
         );
 
-        $maintenanceRequest->forceFill([
-            'status' => $status,
-            'approved_by' => $request->user()->id,
-            'approved_at' => now(),
-        ])->save();
+        $fill = ['status' => $status];
+
+        // approved_at dipakai sebagai awal downtime; jangan menimpanya saat
+        // transisi lanjutan (Assigned / In Progress / Completed).
+        if (in_array($status, [
+            MaintenanceRequest::STATUSES['Approved'],
+            MaintenanceRequest::STATUSES['Rejected'],
+        ], true)) {
+            $fill['approved_by'] = $request->user()->id;
+            $fill['approved_at'] = now();
+        }
+
+        $maintenanceRequest->forceFill($fill)->save();
     }
 }

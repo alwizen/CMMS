@@ -15,6 +15,7 @@ use App\Models\WorkOrder;
 use Filament\Actions\Testing\TestAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -126,6 +127,60 @@ class RequestApprovalTest extends TestCase
             $workOrder->workOrderActivities->pluck('activity_id')->all(),
         );
         $this->assertNull($workOrder->finish_at);
+    }
+
+    public function test_approve_can_allow_downtime_with_estimate(): void
+    {
+        Notification::fake();
+
+        $request = $this->makeOpenRequest();
+
+        $this->actingAs($this->spv);
+
+        Livewire::test(ViewMaintenanceRequests::class, ['record' => $request->getRouteKey()])
+            ->mountAction('approve')
+            ->fillForm([
+                'start_date' => now()->addDay()->toDateString(),
+                'fungsi' => 'MOS LTSA',
+                'classification' => 'Corrective',
+                'activity_ids' => [],
+                'downtime_allowed' => true,
+                'downtime_estimated_minutes' => 90,
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $fresh = $request->fresh();
+
+        $this->assertTrue($fresh->downtime_allowed);
+        $this->assertSame(90, $fresh->downtime_estimated_minutes);
+        $this->assertTrue($fresh->isUnplannedDowntime());
+    }
+
+    public function test_approve_without_downtime_clears_estimate(): void
+    {
+        $request = $this->makeOpenRequest();
+
+        $this->actingAs($this->spv);
+
+        Livewire::test(ViewMaintenanceRequests::class, ['record' => $request->getRouteKey()])
+            ->mountAction('approve')
+            ->fillForm([
+                'start_date' => now()->addDay()->toDateString(),
+                'fungsi' => 'MOS LTSA',
+                'classification' => 'Corrective',
+                'activity_ids' => [],
+                'downtime_allowed' => false,
+                'downtime_estimated_minutes' => 90,
+            ])
+            ->callMountedAction()
+            ->assertHasNoActionErrors();
+
+        $fresh = $request->fresh();
+
+        $this->assertFalse($fresh->downtime_allowed);
+        $this->assertNull($fresh->downtime_estimated_minutes);
+        $this->assertFalse($fresh->isUnplannedDowntime());
     }
 
     public function test_approve_requires_fungsi(): void

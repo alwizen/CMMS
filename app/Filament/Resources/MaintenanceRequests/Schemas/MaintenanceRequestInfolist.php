@@ -105,7 +105,7 @@ class MaintenanceRequestInfolist
 
                 Section::make('Downtime')
                     ->icon(Heroicon::OutlinedClock)
-                    ->description('Dihitung otomatis untuk status operasi Faulty, dari waktu kerusakan sampai work order selesai.')
+                    ->description('Dihitung sejak request disetujui dengan izin downtime sampai work order selesai, apa pun status operasi equipment.')
                     ->schema([
                         TextEntry::make('downtime_start')
                             ->label('Mulai')
@@ -120,13 +120,17 @@ class MaintenanceRequestInfolist
                             ->state(fn (MaintenanceRequest $record): string => Downtime::formatMinutes($record->downtimeMinutes()))
                             ->badge()
                             ->color(fn (MaintenanceRequest $record): string => $record->downtimeOngoing() ? 'warning' : 'danger'),
+                        TextEntry::make('downtime_estimated_minutes')
+                            ->label('Estimasi')
+                            ->state(fn (MaintenanceRequest $record): string => Downtime::formatMinutes($record->downtime_estimated_minutes))
+                            ->placeholder('-'),
                         TextEntry::make('downtime_state')
                             ->label('Status Downtime')
                             ->state(fn (MaintenanceRequest $record): string => $record->downtimeOngoing() ? 'Masih berlangsung' : 'Selesai')
                             ->badge()
                             ->color(fn (MaintenanceRequest $record): string => $record->downtimeOngoing() ? 'warning' : 'success'),
                     ])
-                    ->columns(4)
+                    ->columns(5)
                     ->visible(fn (MaintenanceRequest $record): bool => $record->isUnplannedDowntime()),
 
                 Section::make('Approval')

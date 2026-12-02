@@ -18,7 +18,7 @@ class AreaResourceTest extends TestCase
     public function test_area_resource_is_registered_as_standalone_navigation_item(): void
     {
         $this->assertTrue(AreaResource::shouldRegisterNavigation());
-        $this->assertSame('Master Data', AreaResource::getNavigationGroup());
+        $this->assertSame('Maintenance', AreaResource::getNavigationGroup());
         $this->assertSame('/admin/areas', parse_url(AreaResource::getUrl('index'), PHP_URL_PATH));
     }
 

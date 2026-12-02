@@ -56,6 +56,10 @@ class DowntimeTest extends TestCase
             'damage_date' => today()->subDay()->toDateString(),
             'damage_time' => '08:00:00',
             'status' => MaintenanceRequest::STATUSES['In Progress'],
+            'downtime_allowed' => true,
+            'downtime_estimated_minutes' => 120,
+            'approved_by' => $this->user->id,
+            'approved_at' => today()->subDay()->setTime(8, 0),
         ], $attributes));
     }
 
@@ -72,7 +76,7 @@ class DowntimeTest extends TestCase
         ], $attributes));
     }
 
-    public function test_request_downtime_is_calculated_from_damage_to_work_order_finish(): void
+    public function test_request_downtime_is_calculated_from_approval_to_work_order_finish(): void
     {
         $request = $this->makeRequest();
         $this->makeWorkOrder($request);
@@ -85,14 +89,40 @@ class DowntimeTest extends TestCase
         $this->assertFalse($request->downtimeOngoing());
     }
 
-    public function test_damage_time_falls_back_to_start_of_day(): void
+    public function test_operation_status_does_not_affect_downtime(): void
     {
-        $request = $this->makeRequest(['damage_time' => null]);
+        foreach (['Running', 'Stopped', 'Standby', 'Faulty'] as $operationStatus) {
+            $request = $this->makeRequest(['operation_status' => $operationStatus]);
+            $this->makeWorkOrder($request);
+
+            $request->refresh()->load('workOrders');
+
+            $this->assertTrue($request->isUnplannedDowntime());
+            $this->assertSame(26 * 60, $request->downtimeMinutes());
+        }
+    }
+
+    public function test_request_without_downtime_approval_has_no_downtime(): void
+    {
+        $request = $this->makeRequest(['downtime_allowed' => false, 'downtime_estimated_minutes' => null]);
         $this->makeWorkOrder($request);
 
         $request->refresh()->load('workOrders');
 
-        $this->assertSame(today()->subDay()->startOfDay()->toDateTimeString(), $request->downtimeStart()->toDateTimeString());
+        $this->assertFalse($request->isUnplannedDowntime());
+        $this->assertNull($request->downtimeStart());
+        $this->assertNull($request->downtimeEnd());
+        $this->assertNull($request->downtimeMinutes());
+    }
+
+    public function test_rejected_request_has_no_downtime(): void
+    {
+        $request = $this->makeRequest(['status' => MaintenanceRequest::STATUSES['Rejected']]);
+
+        $request->refresh()->load('workOrders');
+
+        $this->assertFalse($request->isUnplannedDowntime());
+        $this->assertNull($request->downtimeMinutes());
     }
 
     public function test_ongoing_request_uses_current_time_as_downtime_end(): void
@@ -106,52 +136,27 @@ class DowntimeTest extends TestCase
         $this->assertGreaterThan(0, $request->downtimeMinutes());
     }
 
-    public function test_preventive_request_or_work_order_has_no_downtime(): void
+    public function test_downtime_page_only_lists_requests_with_downtime_allowed(): void
     {
-        $request = $this->makeRequest();
-        $this->makeWorkOrder($request, ['classification' => 'Preventive']);
+        $withDowntime = $this->makeRequest(['description' => 'Pompa downtime']);
+        $this->makeWorkOrder($withDowntime);
 
-        $request->refresh()->load('workOrders');
-
-        $this->assertFalse($request->isUnplannedDowntime());
-        $this->assertNull($request->downtimeMinutes());
-    }
-
-    public function test_non_faulty_operation_status_has_no_downtime(): void
-    {
-        foreach (['Running', 'Stopped', 'Standby'] as $operationStatus) {
-            $request = $this->makeRequest(['operation_status' => $operationStatus]);
-            $this->makeWorkOrder($request);
-
-            $request->refresh()->load('workOrders');
-
-            $this->assertFalse($request->isUnplannedDowntime());
-            $this->assertNull($request->downtimeStart());
-            $this->assertNull($request->downtimeEnd());
-            $this->assertNull($request->downtimeMinutes());
-        }
-    }
-
-    public function test_downtime_page_only_lists_faulty_requests(): void
-    {
-        $faulty = $this->makeRequest(['description' => 'Pompa faulty']);
-        $this->makeWorkOrder($faulty);
-
-        $stopped = $this->makeRequest([
-            'operation_status' => 'Stopped',
-            'description' => 'Pompa stopped',
+        $withoutDowntime = $this->makeRequest([
+            'description' => 'Pompa tanpa downtime',
+            'downtime_allowed' => false,
+            'downtime_estimated_minutes' => null,
         ]);
-        $this->makeWorkOrder($stopped);
+        $this->makeWorkOrder($withoutDowntime);
 
         $this->actingAs($this->user);
 
         Livewire::test(DowntimeReport::class)
             ->assertOk()
-            ->assertSee('Pompa faulty')
-            ->assertDontSee('Pompa stopped');
+            ->assertSee('Pompa downtime')
+            ->assertDontSee('Pompa tanpa downtime');
     }
 
-    public function test_maintenance_history_downtime_only_applies_to_corrective_from_request(): void
+    public function test_maintenance_history_downtime_follows_request_approval(): void
     {
         $request = $this->makeRequest();
         $workOrder = $this->makeWorkOrder($request);
@@ -172,16 +177,26 @@ class DowntimeTest extends TestCase
         $this->assertSame(26 * 60, $history->downtimeMinutes());
         $this->assertSame('26 jam', Downtime::formatMinutes($history->downtimeMinutes()));
 
-        $preventive = MaintenanceHistory::create([
+        $noDowntimeRequest = $this->makeRequest([
+            'downtime_allowed' => false,
+            'downtime_estimated_minutes' => null,
+        ]);
+        $noDowntimeWorkOrder = $this->makeWorkOrder($noDowntimeRequest);
+
+        $noDowntimeHistory = MaintenanceHistory::create([
             'equipment_id' => $this->equipment->id,
-            'classification' => 'Preventive',
-            'description' => 'Perawatan rutin',
-            'maintenance_date' => today(),
+            'work_order_id' => $noDowntimeWorkOrder->id,
+            'work_order_number' => $noDowntimeWorkOrder->work_order_number,
+            'classification' => 'Corrective',
+            'description' => 'Perbaikan tanpa downtime',
+            'maintenance_date' => today()->setTime(10, 0),
             'performed_by' => $this->user->id,
             'status' => 'Completed',
         ]);
 
-        $this->assertNull($preventive->downtimeMinutes());
+        $noDowntimeHistory->load('workOrder.maintenanceRequest');
+
+        $this->assertNull($noDowntimeHistory->downtimeMinutes());
     }
 
     public function test_downtime_page_renders_with_summary_and_table(): void

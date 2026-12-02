@@ -31,6 +31,8 @@ class DowntimeResource extends JsonResource
                 'end' => $end?->toIso8601String(),
                 'minutes' => $minutes,
                 'label' => Downtime::formatMinutes($minutes),
+                'estimated_minutes' => $this->downtime_estimated_minutes,
+                'estimated_label' => Downtime::formatMinutes($this->downtime_estimated_minutes),
                 'ongoing' => $this->downtimeOngoing(),
             ],
         ];

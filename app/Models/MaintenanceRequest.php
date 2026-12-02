@@ -52,6 +52,8 @@ class MaintenanceRequest extends Model
         'approval_notes',
         'approved_by',
         'approved_at',
+        'downtime_allowed',
+        'downtime_estimated_minutes',
     ];
 
     protected $casts = [
@@ -59,6 +61,8 @@ class MaintenanceRequest extends Model
         'damage_time' => 'datetime',
         'photo' => 'array',
         'approved_at' => 'datetime',
+        'downtime_allowed' => 'boolean',
+        'downtime_estimated_minutes' => 'integer',
     ];
 
     public function equipment(): BelongsTo
@@ -82,8 +86,8 @@ class MaintenanceRequest extends Model
     }
 
     /**
-     * Downtime hanya dihitung untuk gangguan tak terencana (corrective)
-     * dengan status operasi Faulty.
+     * Downtime ditentukan saat approval: approver dapat mengizinkan downtime
+     * apa pun status operasi equipment-nya.
      */
     public function isUnplannedDowntime(): bool
     {
@@ -91,40 +95,19 @@ class MaintenanceRequest extends Model
             return false;
         }
 
-        if (strcasecmp((string) $this->operation_status, 'Faulty') !== 0) {
-            return false;
-        }
-
-        $workOrders = $this->relationLoaded('workOrders')
-            ? $this->workOrders
-            : $this->workOrders()->get(['id', 'classification']);
-
-        if ($workOrders->isEmpty()) {
-            return true;
-        }
-
-        return $workOrders->contains(
-            fn (WorkOrder $workOrder): bool => strcasecmp((string) $workOrder->classification, 'Corrective') === 0,
-        );
+        return (bool) $this->downtime_allowed;
     }
 
+    /**
+     * Downtime mulai dihitung sejak request disetujui (approved_at).
+     */
     public function downtimeStart(): ?CarbonInterface
     {
-        if (! $this->damage_date || ! $this->isUnplannedDowntime()) {
+        if (! $this->isUnplannedDowntime() || ! $this->approved_at) {
             return null;
         }
 
-        $start = $this->damage_date->copy();
-
-        if ($this->damage_time) {
-            return $start->setTime(
-                $this->damage_time->hour,
-                $this->damage_time->minute,
-                $this->damage_time->second,
-            );
-        }
-
-        return $start->startOfDay();
+        return $this->approved_at;
     }
 
     public function downtimeOngoing(): bool

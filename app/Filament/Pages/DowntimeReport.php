@@ -45,7 +45,7 @@ class DowntimeReport extends Page implements HasTable
 
     public function getSubheading(): ?string
     {
-        return 'Downtime dihitung otomatis untuk Maintenance Request dengan status operasi Faulty sampai Work Order selesai.';
+        return 'Downtime dihitung sejak request disetujui dengan izin downtime sampai Work Order selesai, apa pun status operasi equipment-nya.';
     }
 
     public function table(Table $table): Table
@@ -53,9 +53,9 @@ class DowntimeReport extends Page implements HasTable
         return $table
             ->query(fn (): Builder => MaintenanceRequest::query()
                 ->with(['equipment.area', 'reportedBy', 'workOrders'])
-                ->where('operation_status', 'Faulty')
+                ->where('downtime_allowed', true)
                 ->where('status', '!=', MaintenanceRequest::STATUSES['Rejected']))
-            ->defaultSort('damage_date', 'desc')
+            ->defaultSort('approved_at', 'desc')
             ->columns([
                 TextColumn::make('no')
                     ->label('No')
@@ -94,6 +94,11 @@ class DowntimeReport extends Page implements HasTable
                     ->formatStateUsing(fn ($state): string => Downtime::formatMinutes($state === null ? null : (int) $state))
                     ->placeholder('-')
                     ->weight(FontWeight::Bold),
+                TextColumn::make('downtime_estimated_minutes')
+                    ->label('Estimasi')
+                    ->formatStateUsing(fn ($state): string => Downtime::formatMinutes($state === null ? null : (int) $state))
+                    ->placeholder('-')
+                    ->toggleable(),
                 TextColumn::make('status')
                     ->label('Status')
                     ->badge()
@@ -107,8 +112,8 @@ class DowntimeReport extends Page implements HasTable
                     }),
             ])
             ->filters([
-                Filter::make('damage_period')
-                    ->label('Periode Kejadian')
+                Filter::make('approved_period')
+                    ->label('Periode Approval')
                     ->schema([
                         DatePicker::make('from')
                             ->label('Dari Tanggal'),
@@ -118,11 +123,11 @@ class DowntimeReport extends Page implements HasTable
                     ->query(fn (Builder $query, array $data): Builder => $query
                         ->when(
                             $data['from'] ?? null,
-                            fn (Builder $query, $date) => $query->whereDate('damage_date', '>=', $date),
+                            fn (Builder $query, $date) => $query->whereDate('approved_at', '>=', $date),
                         )
                         ->when(
                             $data['until'] ?? null,
-                            fn (Builder $query, $date) => $query->whereDate('damage_date', '<=', $date),
+                            fn (Builder $query, $date) => $query->whereDate('approved_at', '<=', $date),
                         )),
                 SelectFilter::make('equipment_id')
                     ->label('Equipment')
@@ -170,7 +175,7 @@ class DowntimeReport extends Page implements HasTable
                     ->url(fn (MaintenanceRequest $record): string => MaintenanceRequestResource::getUrl('view', ['record' => $record])),
             ])
             ->emptyStateHeading('Belum ada downtime tercatat')
-            ->emptyStateDescription('Downtime muncul otomatis dari maintenance request berstatus operasi Faulty yang ditindaklanjuti work order.');
+            ->emptyStateDescription('Downtime muncul dari maintenance request yang di-approve dengan izin downtime.');
     }
 
     public function content(Schema $schema): Schema

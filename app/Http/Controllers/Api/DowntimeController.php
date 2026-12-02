@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\DowntimeResource;
 use App\Models\MaintenanceRequest;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -14,13 +13,9 @@ class DowntimeController extends Controller
     public function index(Request $request): JsonResponse
     {
         $query = MaintenanceRequest::with(['equipment.area', 'workOrders'])
-            ->where('operation_status', 'Faulty')
+            ->where('downtime_allowed', true)
             ->where('status', '!=', MaintenanceRequest::STATUSES['Rejected'])
-            ->where(function (Builder $q): void {
-                $q->whereDoesntHave('workOrders')
-                    ->orWhereHas('workOrders', fn (Builder $wo) => $wo->where('classification', 'Corrective'));
-            })
-            ->orderByDesc('damage_date')
+            ->orderByDesc('approved_at')
             ->orderByDesc('id');
 
         // Downtime bersifat monitoring: tidak dibatasi ke pelapor/approver

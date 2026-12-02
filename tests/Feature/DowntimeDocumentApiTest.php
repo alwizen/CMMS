@@ -11,7 +11,9 @@ use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Models\WorkOrder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 class DowntimeDocumentApiTest extends TestCase
@@ -41,6 +43,13 @@ class DowntimeDocumentApiTest extends TestCase
         ]);
     }
 
+    protected function tearDown(): void
+    {
+        Carbon::setTestNow();
+
+        parent::tearDown();
+    }
+
     protected function makeRequest(array $attributes = []): MaintenanceRequest
     {
         return MaintenanceRequest::create(array_merge([
@@ -51,10 +60,14 @@ class DowntimeDocumentApiTest extends TestCase
             'damage_date' => today()->subDay()->toDateString(),
             'damage_time' => '08:00:00',
             'status' => MaintenanceRequest::STATUSES['In Progress'],
+            'downtime_allowed' => true,
+            'downtime_estimated_minutes' => 120,
+            'approved_by' => $this->user->id,
+            'approved_at' => today()->subDay()->setTime(8, 0),
         ], $attributes));
     }
 
-    public function test_downtime_endpoint_returns_corrective_request_with_duration(): void
+    public function test_downtime_endpoint_returns_request_with_duration(): void
     {
         $request = $this->makeRequest();
 
@@ -76,17 +89,12 @@ class DowntimeDocumentApiTest extends TestCase
         $response->assertJsonPath('data.0.equipment.tag_number', 'P-101');
     }
 
-    public function test_downtime_endpoint_excludes_preventive_and_rejected_requests(): void
+    public function test_downtime_endpoint_excludes_requests_without_approval_and_rejected(): void
     {
-        $preventive = $this->makeRequest();
-
-        WorkOrder::create([
-            'equipment_id' => $this->equipment->id,
-            'maintenance_request_id' => $preventive->id,
-            'issued_by' => $this->user->id,
-            'classification' => 'Preventive',
-            'start_at' => now(),
-            'status' => WorkOrder::STATUSES['Pending'],
+        $this->makeRequest([
+            'downtime_allowed' => false,
+            'downtime_estimated_minutes' => null,
+            'description' => 'Tanpa izin downtime',
         ]);
 
         $this->makeRequest([
@@ -109,6 +117,46 @@ class DowntimeDocumentApiTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.0.downtime.ongoing', true)
             ->assertJsonPath('data.0.downtime.end', fn ($end) => filled($end));
+    }
+
+    public function test_approval_sets_downtime_and_start_is_preserved_on_later_transitions(): void
+    {
+        Role::findOrCreate('super_admin', 'web');
+        $admin = User::factory()->create(['status' => true]);
+        $admin->assignRole('super_admin');
+        Sanctum::actingAs($admin, ['*']);
+
+        $request = $this->makeRequest([
+            'status' => MaintenanceRequest::STATUSES['Open'],
+            'downtime_allowed' => false,
+            'downtime_estimated_minutes' => null,
+            'approved_by' => null,
+            'approved_at' => null,
+        ]);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-20 09:00:00'));
+
+        $this->putJson("/api/maintenance-requests/{$request->id}", [
+            'status' => MaintenanceRequest::STATUSES['Approved'],
+            'downtime_allowed' => true,
+            'downtime_estimated_minutes' => 120,
+        ])->assertOk();
+
+        $fresh = $request->fresh();
+        $this->assertTrue($fresh->downtime_allowed);
+        $this->assertSame(120, $fresh->downtime_estimated_minutes);
+        $approvedAt = $fresh->approved_at;
+        $this->assertNotNull($approvedAt);
+
+        Carbon::setTestNow(Carbon::parse('2026-11-21 09:00:00'));
+
+        $this->putJson("/api/maintenance-requests/{$request->id}", [
+            'status' => MaintenanceRequest::STATUSES['In Progress'],
+        ])->assertOk();
+
+        $fresh = $request->fresh();
+        $this->assertSame(MaintenanceRequest::STATUSES['In Progress'], $fresh->status);
+        $this->assertTrue($approvedAt->equalTo($fresh->approved_at));
     }
 
     public function test_documents_endpoint_filters_by_type_and_expiry_status(): void

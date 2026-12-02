@@ -17,8 +17,11 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Pages\ViewRecord;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Collection;
@@ -126,6 +129,20 @@ class ViewMaintenanceRequests extends ViewRecord
                         ])
                         ->default('Corrective')
                         ->required(),
+                    Toggle::make('downtime_allowed')
+                        ->label('Izinkan Downtime')
+                        ->helperText('Aktifkan bila equipment perlu dihentikan selama perbaikan, apa pun status operasinya. Semua user (kecuali patra-jasa) akan menerima notifikasi.')
+                        ->live()
+                        ->default(false)
+                        ->columnSpanFull(),
+                    TextInput::make('downtime_estimated_minutes')
+                        ->label('Estimasi Downtime')
+                        ->numeric()
+                        ->minValue(1)
+                        ->suffix('menit')
+                        ->visible(fn (Get $get): bool => (bool) $get('downtime_allowed'))
+                        ->helperText('Perkiraan durasi downtime, contoh 120 = 2 jam.')
+                        ->columnSpanFull(),
                     Textarea::make('approval_notes')
                         ->label('Catatan Approval')
                         ->placeholder('Masukkan catatan approval...')
@@ -135,11 +152,17 @@ class ViewMaintenanceRequests extends ViewRecord
                     /** @var MaintenanceRequest $record */
                     $record = $this->getRecord();
 
+                    $downtimeAllowed = (bool) ($data['downtime_allowed'] ?? false);
+
                     $record->update([
                         'status' => MaintenanceRequest::STATUSES['Approved'],
                         'approval_notes' => $data['approval_notes'],
                         'approved_by' => auth()->id(),
                         'approved_at' => now(),
+                        'downtime_allowed' => $downtimeAllowed,
+                        'downtime_estimated_minutes' => $downtimeAllowed
+                            ? ($data['downtime_estimated_minutes'] ?? null)
+                            : null,
                     ]);
 
                     $workOrder = WorkOrder::create([

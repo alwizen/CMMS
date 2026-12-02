@@ -44,15 +44,11 @@ class MaintenanceHistory extends Model
     }
 
     /**
-     * Downtime hanya berlaku untuk perawatan corrective yang berasal dari request.
+     * Downtime mengikuti keputusan approval pada maintenance request terkait.
      */
     public function isUnplannedDowntime(): bool
     {
-        if (strcasecmp((string) $this->classification, 'Corrective') !== 0) {
-            return false;
-        }
-
-        return $this->workOrder?->maintenanceRequest !== null;
+        return (bool) $this->workOrder?->maintenanceRequest?->isUnplannedDowntime();
     }
 
     public function downtimeStart(): ?CarbonInterface

@@ -24,6 +24,8 @@ class MaintenanceRequestResource extends JsonResource
             'photo' => Media::urls($this->photo),
             'approval_notes' => $this->approval_notes,
             'approved_at' => $this->approved_at?->toIso8601String(),
+            'downtime_allowed' => (bool) $this->downtime_allowed,
+            'downtime_estimated_minutes' => $this->downtime_estimated_minutes,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
             'equipment' => $this->whenLoaded('equipment', fn () => [
