@@ -248,21 +248,21 @@
 
         $heroSlides = [
             [
-                'src' => asset('img/hero.webp'),
+                'src' => asset('img/bg2.webp'),
                 'alt' => 'Teknisi memeriksa aset menggunakan tablet di area kilang',
                 'width' => 1670,
                 'height' => 941,
                 'caption' => 'Pekerjaan lapangan terdokumentasi per aset',
             ],
             [
-                'src' => asset('img/bg.webp'),
+                'src' => asset('img/hero.webp'),
                 'alt' => 'Petugas memeriksa jalur pipa dan valve di area instalasi',
                 'width' => 1672,
                 'height' => 941,
                 'caption' => 'Perawatan preventif dijalankan sesuai jadwal',
             ],
             [
-                'src' => asset('img/ft.webp'),
+                'src' => asset('img/bg.webp'),
                 'alt' => 'Deretan tangki penyimpanan di area operasi',
                 'width' => 1672,
                 'height' => 941,
@@ -390,7 +390,7 @@
                     </div>
                 @endforeach
 
-                <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/90 to-ink/40"></div>
+                <div class="absolute inset-0 bg-gradient-to-r from-ink via-ink/50 to-ink/40"></div>
                 <div class="absolute inset-0 bg-gradient-to-t from-ink via-ink/20 to-transparent"></div>
             </div>
 
