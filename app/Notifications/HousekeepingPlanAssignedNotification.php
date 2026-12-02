@@ -2,7 +2,6 @@
 
 namespace App\Notifications;
 
-use App\Filament\App\Resources\HousekeepingPlans\HousekeepingPlanResource;
 use App\Models\HousekeepingPlan;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -30,8 +29,7 @@ class HousekeepingPlanAssignedNotification extends Notification implements Shoul
             ->line('Anda ditugaskan pada Plan Harian housekeeping area '.($plan->area?->name ?? '-').'.')
             ->when($plan->plan_date, fn (MailMessage $mail) => $mail->line('Tanggal plan: '.$plan->plan_date->format('d M Y')))
             ->line('Total item checklist: '.$plan->tasks()->count())
-            ->action('Buka Plan Harian', HousekeepingPlanResource::getUrl('view', ['record' => $plan], panel: 'app'))
-            ->line('Silakan kerjakan checklist beserta dokumentasi foto before/after.');
+            ->line('Silakan kerjakan checklist beserta dokumentasi foto before/after melalui aplikasi Rumat di perangkat Android.');
     }
 
     public function toArray(object $notifiable): array

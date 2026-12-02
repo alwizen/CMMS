@@ -69,7 +69,7 @@ class HousekeepingPlanGenerator
                 continue;
             }
 
-            $plans[] = DB::transaction(function () use ($area, $tasks, $date, $manpowerIds, $note, $createdBy): HousekeepingPlan {
+            $plan = DB::transaction(function () use ($area, $tasks, $date, $manpowerIds, $note, $createdBy): HousekeepingPlan {
                 $plan = HousekeepingPlan::create([
                     'housekeeping_area_id' => $area->id,
                     'plan_date' => $date->toDateString(),
@@ -83,6 +83,11 @@ class HousekeepingPlanGenerator
 
                 return $plan;
             });
+
+            // PJ area (patra-jasa) diberi tahu setelah plan tersimpan.
+            $plan->notifyAssigned();
+
+            $plans[] = $plan;
         }
 
         return [
@@ -173,8 +178,16 @@ class HousekeepingPlanGenerator
             $this->fillTasks($plan, $tasks);
             $this->attachManpowers($plan, $request->area, $manpowerIds);
 
-            if ($userIds !== []) {
-                $plan->users()->sync($userIds);
+            // Sertakan PJ area agar tidak terlepas saat menimpa daftar petugas.
+            $assignedUserIds = collect($userIds)
+                ->push($request->area?->supervisor_id)
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            if ($assignedUserIds !== []) {
+                $plan->users()->sync($assignedUserIds);
             }
 
             return $plan;

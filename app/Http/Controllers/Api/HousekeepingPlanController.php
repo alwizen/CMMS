@@ -323,6 +323,9 @@ class HousekeepingPlanController extends Controller
             'created_by' => auth()->id(),
         ]);
 
+        // PJ area (patra-jasa) diberi tahu bahwa plan baru dibuat.
+        $plan->notifyAssigned();
+
         $plan->load(['area.company:id,name', 'area.supervisor:id,name', 'manpowers', 'users', 'tasks']);
 
         return response()->json([

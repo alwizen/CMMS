@@ -144,13 +144,25 @@ class HousekeepingPlan extends Model
     }
 
     /**
-     * Beri tahu petugas housekeeping (patra-jasa) yang ditugaskan ke plan.
+     * Beri tahu petugas housekeeping (patra-jasa) yang ditugaskan ke plan,
+     * termasuk PJ area (supervisor) meski belum tersinkron ke pivot.
      */
     public function notifyAssigned(): void
     {
+        $this->loadMissing('area.supervisor');
+
         $recipients = $this->users()
             ->where('users.status', true)
-            ->get()
+            ->get();
+
+        $supervisor = $this->area?->supervisor;
+
+        if ($supervisor !== null) {
+            $recipients->push($supervisor);
+        }
+
+        $recipients = $recipients
+            ->filter(fn (User $user): bool => (bool) $user->status)
             ->unique('id')
             ->values();
 

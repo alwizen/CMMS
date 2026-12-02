@@ -58,6 +58,12 @@ class CreateHousekeepingPlan extends CreateRecord
         throw new Halt;
     }
 
+    protected function afterCreate(): void
+    {
+        // PJ area sudah ditautkan oleh observer; beri tahu petugas terkait.
+        $this->getRecord()->notifyAssigned();
+    }
+
     protected function getRedirectUrl(): string
     {
         return $this->getResource()::getUrl('edit', ['record' => $this->getRecord()]);

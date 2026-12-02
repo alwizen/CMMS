@@ -162,6 +162,51 @@ class EmailNotificationCoverageTest extends TestCase
         Notification::assertNotSentTo($bukanPetugas, HousekeepingPlanAssignedNotification::class);
     }
 
+    public function test_generated_plan_notifies_area_supervisor_and_assigns_them(): void
+    {
+        Notification::fake();
+        Role::findOrCreate('patra-jasa', 'web');
+
+        $company = Company::create(['code' => 'HK', 'name' => 'HK Co']);
+
+        $pj = User::factory()->create(['status' => true]);
+        $pj->assignRole('patra-jasa');
+
+        $bukanPj = User::factory()->create(['status' => true]);
+
+        $area = HousekeepingArea::create([
+            'company_id' => $company->id,
+            'supervisor_id' => $pj->id,
+            'code' => 'taman',
+            'name' => 'Taman Kantor',
+            'is_active' => true,
+        ]);
+        $facility = HousekeepingFacility::create([
+            'housekeeping_area_id' => $area->id,
+            'code' => 'gazebo',
+            'name' => 'Gazebo',
+            'is_active' => true,
+        ]);
+        HousekeepingTask::create([
+            'housekeeping_facility_id' => $facility->id,
+            'name' => 'Sapu Daun',
+            'is_active' => true,
+        ]);
+
+        $result = app(HousekeepingPlanGenerator::class)->generate(
+            areaIds: [$area->id],
+            planDate: today()->toDateString(),
+        );
+
+        $this->assertSame(1, $result['created']);
+
+        $plan = $result['plans'][0];
+
+        $this->assertTrue($plan->users()->whereKey($pj->id)->exists());
+        Notification::assertSentTo($pj, HousekeepingPlanAssignedNotification::class);
+        Notification::assertNotSentTo($bukanPj, HousekeepingPlanAssignedNotification::class);
+    }
+
     public function test_hsse_monthly_generation_notifies_hsse_team(): void
     {
         Notification::fake();
