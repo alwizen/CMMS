@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\HousekeepingPlans\Pages;
 
+use App\Filament\Resources\HousekeepingPlans\Actions\PlanReportAction;
 use App\Filament\Resources\HousekeepingPlans\HousekeepingPlanResource;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -13,6 +14,8 @@ class EditHousekeepingPlan extends EditRecord
     protected function getHeaderActions(): array
     {
         return [
+            PlanReportAction::preview(),
+            PlanReportAction::download(),
             DeleteAction::make(),
         ];
     }

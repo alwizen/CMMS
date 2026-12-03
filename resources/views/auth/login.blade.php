@@ -301,6 +301,15 @@
             cursor: pointer;
         }
 
+        .forgot {
+            font-size: .8rem;
+            font-weight: 600;
+            color: var(--ink);
+            text-decoration: none;
+        }
+
+        .forgot:hover { text-decoration: underline; }
+
         .submit {
             display: inline-flex;
             align-items: center;
@@ -467,6 +476,7 @@
                             <input type="checkbox" name="remember" value="1" @checked(old('remember'))>
                             Ingat saya
                         </label>
+                        <a href="{{ route('password.request') }}" class="forgot">Lupa password?</a>
                     </div>
 
                     <button type="submit" class="submit">

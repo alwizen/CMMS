@@ -102,6 +102,64 @@ class DailyReport
             ->values();
     }
 
+    /**
+     * Susun laporan PDF untuk satu Plan Harian housekeeping, termasuk plan
+     * yang belum direview/disetujui SPV GOS (dipakai untuk pratinjau).
+     */
+    public function buildForPlan(HousekeepingPlan $plan, ?User $user = null): array
+    {
+        $plan->loadMissing([
+            'area.company',
+            'area.supervisor',
+            'approvedBy:id,name',
+            'tasks.facility',
+        ]);
+
+        $day = Carbon::parse($plan->plan_date ?? now())->startOfDay();
+
+        $tasks = $plan->tasks
+            ->sortBy(fn (HousekeepingPlanTask $task): string => sprintf(
+                '%s|%010d',
+                (string) $task->facility?->name,
+                (int) $task->id,
+            ))
+            ->values();
+
+        $done = $tasks->where('status', 'Done')->count();
+        $supervisor = (string) ($plan->area?->supervisor?->name ?: 'Tanpa Penanggung Jawab');
+        $plans = collect([$plan]);
+
+        return [
+            'date' => $day,
+            'maintenance' => $this->maintenance($day),
+            'housekeeping' => [
+                'work_status' => self::WORK_STATUS_ALL,
+                'task_statuses' => null,
+                'plans' => 1,
+                'tasks_total' => $tasks->count(),
+                'tasks_done' => $done,
+                'tasks_in_progress' => $tasks->where('status', 'In Progress')->count(),
+                'tasks_pending' => $tasks->where('status', 'Pending')->count(),
+                'completion_rate' => $tasks->count() > 0
+                    ? (int) round(($done / $tasks->count()) * 100)
+                    : 0,
+                'plans_started' => $plans,
+                'plans_active' => collect(),
+                'plans_completed_today' => collect(),
+                'tasks_completed_today' => $tasks->where('status', 'Done')->values(),
+                'tasks_today' => $tasks,
+                'plans_by_supervisor' => collect([[
+                    'supervisor' => $supervisor,
+                    'started' => $plans,
+                    'active' => collect(),
+                    'completed' => collect(),
+                ]]),
+                'plan_list' => $plans,
+            ],
+            'requests' => $this->requests($day),
+        ];
+    }
+
     protected function maintenance(CarbonInterface $day): array
     {
         $base = WorkOrder::query()

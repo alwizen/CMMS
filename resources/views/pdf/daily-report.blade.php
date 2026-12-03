@@ -36,6 +36,8 @@
         .photo-thumb img { width: 76px; height: 76px; border: 1px solid #e5e7eb; border-radius: 3px; display: block; }
         .empty { text-align: center; color: #111827; padding: 8px; }
         .footer { margin-top: 18px; font-size: 8px; color: #111827; text-align: right; }
+        .preview-banner { background: #fef3c7; color: #92400e; border-bottom: 2px solid #fcd34d; padding: 8px 12px; margin-bottom: 12px; font-weight: 700; font-size: 11px; }
+        .preview-note { font-size: 9px; color: #92400e; background: #fef3c7; border: 1px solid #fcd34d; padding: 6px 8px; margin: 0 0 8px; }
     </style>
 </head>
 <body>
@@ -57,6 +59,12 @@
         $workStatus = $report['housekeeping']['work_status'] ?? \App\Support\Report\DailyReport::WORK_STATUS_ALL;
         $workStatusLabel = \App\Support\Report\DailyReport::WORK_STATUSES[$workStatus] ?? 'Semua status pekerjaan';
     @endphp
+
+    @if($awaitingReview ?? false)
+        <div class="preview-banner">
+            PREVIEW — Laporan ini belum direview oleh SPV GOS dan belum dapat diunduh.
+        </div>
+    @endif
 
     <div class="header">
         <table class="header-table">
@@ -204,11 +212,17 @@
                 ->values();
         @endphp
 
-        <div class="approval-note">
-            Sudah di review dan disetujui oleh:
-            <strong>{{ $approvers->isNotEmpty() ? $approvers->implode(', ') : '—' }}</strong>
-            <span>(SPV GOS)</span>
-        </div>
+        @if(($awaitingReview ?? false) && ($previewPlan ?? null))
+            <div class="preview-note">
+                Belum direview oleh SPV GOS. Pratinjau ini hanya untuk diperiksa; laporan final belum dapat diunduh.
+            </div>
+        @else
+            <div class="approval-note">
+                Sudah di review dan disetujui oleh:
+                <strong>{{ $approvers->isNotEmpty() ? $approvers->implode(', ') : '—' }}</strong>
+                <span>(SPV GOS)</span>
+            </div>
+        @endif
 
         <table class="cards">
             <tr>

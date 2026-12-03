@@ -68,6 +68,13 @@ class WorkOrderReportTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
+        // Pastikan yang diunduh adalah laporan WO, bukan laporan harian
+        // housekeeping (nama file laporan housekeeping berawalan
+        // "laporan-harian-housekeeping-").
+        $response->assertHeader(
+            'content-disposition',
+            'attachment; filename=laporan-wo-WO-2026-0001.pdf',
+        );
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 
@@ -97,6 +104,10 @@ class WorkOrderReportTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
+        $response->assertHeader(
+            'content-disposition',
+            'attachment; filename=laporan-wo-WO-2026-0001.pdf',
+        );
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 }
