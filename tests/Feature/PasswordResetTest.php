@@ -43,6 +43,18 @@ class PasswordResetTest extends TestCase
             ->assertSee('name="email"', false);
     }
 
+    public function test_reset_password_page_has_password_visibility_toggles(): void
+    {
+        $this->get(route('password.reset', [
+            'token' => 'dummy-token',
+            'email' => $this->user->email,
+        ]))
+            ->assertOk()
+            ->assertSee('data-target="password"', false)
+            ->assertSee('data-target="password_confirmation"', false)
+            ->assertSee('aria-label="Tampilkan password"', false);
+    }
+
     public function test_reset_link_is_sent_to_active_user(): void
     {
         Notification::fake();

@@ -17,6 +17,7 @@
             --rule: #d5dae0;
             --text: #1f3a24;
             --muted: #5c6b60;
+            --paper: #f1f3f5;
             --danger: #b42318;
         }
 
@@ -104,6 +105,28 @@
             box-shadow: 0 0 0 3px rgba(97, 135, 100, .18);
         }
 
+        .control { position: relative; }
+        .control.has-toggle input { padding-right: 3rem; }
+
+        .toggle {
+            position: absolute;
+            top: 50%;
+            right: .45rem;
+            transform: translateY(-50%);
+            display: grid;
+            place-items: center;
+            width: 2rem;
+            height: 2rem;
+            border: 0;
+            border-radius: .45rem;
+            background: transparent;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .toggle:hover { background: var(--paper); color: var(--text); }
+        .toggle svg { width: 1.05rem; height: 1.05rem; }
+
         .error { margin: .4rem 0 0; font-size: .75rem; color: var(--danger); }
 
         .submit {
@@ -167,26 +190,62 @@
 
             <div class="field">
                 <label for="password">Password Baru</label>
-                <input
-                    id="password"
-                    type="password"
-                    name="password"
-                    placeholder="Minimal 8 karakter"
-                    autocomplete="new-password"
-                    required
-                >
+                <div class="control has-toggle">
+                    <input
+                        id="password"
+                        type="password"
+                        name="password"
+                        placeholder="Minimal 8 karakter"
+                        autocomplete="new-password"
+                        required
+                    >
+                    <button
+                        type="button"
+                        class="toggle"
+                        data-password-toggle
+                        data-target="password"
+                        aria-label="Tampilkan password"
+                        aria-controls="password"
+                    >
+                        <svg class="eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <svg class="eye-closed" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" style="display:none">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <div class="field">
                 <label for="password_confirmation">Konfirmasi Password</label>
-                <input
-                    id="password_confirmation"
-                    type="password"
-                    name="password_confirmation"
-                    placeholder="Ulangi password baru"
-                    autocomplete="new-password"
-                    required
-                >
+                <div class="control has-toggle">
+                    <input
+                        id="password_confirmation"
+                        type="password"
+                        name="password_confirmation"
+                        placeholder="Ulangi password baru"
+                        autocomplete="new-password"
+                        required
+                    >
+                    <button
+                        type="button"
+                        class="toggle"
+                        data-password-toggle
+                        data-target="password_confirmation"
+                        aria-label="Tampilkan password"
+                        aria-controls="password_confirmation"
+                    >
+                        <svg class="eye-open" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.036 12.322a1.012 1.012 0 010-.639C3.423 7.51 7.36 4.5 12 4.5c4.638 0 8.573 3.007 9.963 7.178.07.207.07.431 0 .639C20.577 16.49 16.64 19.5 12 19.5c-4.638 0-8.573-3.007-9.963-7.178z"/>
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                        </svg>
+                        <svg class="eye-closed" fill="none" stroke="currentColor" viewBox="0 0 24 24" stroke-width="1.8" style="display:none">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M3.98 8.223A10.477 10.477 0 001.934 12C3.226 16.338 7.244 19.5 12 19.5c.993 0 1.953-.138 2.863-.395M6.228 6.228A10.45 10.45 0 0112 4.5c4.756 0 8.773 3.162 10.065 7.498a10.523 10.523 0 01-4.293 5.774M6.228 6.228L3 3m3.228 3.228l3.65 3.65m7.894 7.894L21 21m-3.228-3.228l-3.65-3.65m0 0a3 3 0 10-4.243-4.243m4.243 4.243L9.88 9.88"/>
+                        </svg>
+                    </button>
+                </div>
             </div>
 
             <button type="submit" class="submit">Simpan Password Baru</button>
@@ -194,5 +253,25 @@
 
         <a href="{{ route('login') }}" class="back">&larr; Kembali ke halaman masuk</a>
     </main>
+
+    <script>
+        document.querySelectorAll('[data-password-toggle]').forEach(function (toggle) {
+            var input = document.getElementById(toggle.dataset.target);
+
+            if (!input) return;
+
+            var open = toggle.querySelector('.eye-open');
+            var closed = toggle.querySelector('.eye-closed');
+
+            toggle.addEventListener('click', function () {
+                var hidden = input.type === 'password';
+
+                input.type = hidden ? 'text' : 'password';
+                open.style.display = hidden ? 'none' : 'block';
+                closed.style.display = hidden ? 'block' : 'none';
+                toggle.setAttribute('aria-label', hidden ? 'Sembunyikan password' : 'Tampilkan password');
+            });
+        });
+    </script>
 </body>
 </html>
