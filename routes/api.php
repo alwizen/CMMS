@@ -24,6 +24,8 @@ use Illuminate\Support\Facades\Route;
 
 // Public routes
 Route::post('/login', [AuthController::class, 'login']);
+Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])
+    ->middleware('throttle:6,1');
 
 // Dokumen: hanya bisa diunduh melalui URL bertanda tangan berumur pendek.
 Route::get('/documents/{document}/file', [DocumentFileController::class, 'show'])

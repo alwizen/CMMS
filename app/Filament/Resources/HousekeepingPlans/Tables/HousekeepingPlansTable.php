@@ -4,6 +4,7 @@ namespace App\Filament\Resources\HousekeepingPlans\Tables;
 
 use App\Filament\Resources\HousekeepingPlans\Actions\ApproveHousekeepingPlanAction;
 use App\Models\HousekeepingPlan;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -115,10 +116,13 @@ class HousekeepingPlansTable
                         : $query),
             ])
             ->recordActions([
-                ViewAction::make(),
-                ApproveHousekeepingPlanAction::approve(),
-                ApproveHousekeepingPlanAction::reject(),
-                EditAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    ApproveHousekeepingPlanAction::approve(),
+                    ApproveHousekeepingPlanAction::reject(),
+                    EditAction::make(),
+                ])
+                    ->label('Aksi'),
             ])
             ->defaultSort('plan_date', 'desc');
     }

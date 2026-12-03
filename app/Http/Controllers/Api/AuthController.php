@@ -7,6 +7,7 @@ use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -49,6 +50,34 @@ class AuthController extends Controller
                 ],
                 'token' => $token,
             ],
+        ]);
+    }
+
+    /**
+     * Kirim tautan reset password ke email user aktif.
+     *
+     * Respons selalu generik agar tidak membocorkan email yang terdaftar.
+     */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $request->validate([
+            'email' => ['required', 'string', 'email'],
+        ]);
+
+        $email = (string) $request->input('email');
+
+        $isActive = User::query()
+            ->where('email', $email)
+            ->where('status', true)
+            ->exists();
+
+        if ($isActive) {
+            Password::sendResetLink(['email' => $email]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Jika email terdaftar, kami telah mengirim tautan untuk mengatur ulang password Anda.',
         ]);
     }
 

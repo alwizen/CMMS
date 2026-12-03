@@ -3,6 +3,7 @@
 namespace App\Filament\App\Resources\HousekeepingPlans\Pages;
 
 use App\Filament\App\Resources\HousekeepingPlans\HousekeepingPlanResource;
+use App\Filament\Resources\HousekeepingPlans\Actions\PlanReportAction;
 use App\Filament\Resources\HousekeepingPlans\Schemas\HousekeepingPlanInfolist;
 use App\Models\HousekeepingPlan;
 use Filament\Resources\Pages\ViewRecord;
@@ -29,5 +30,13 @@ class ViewHousekeepingPlan extends ViewRecord
     public function infolist(Schema $schema): Schema
     {
         return HousekeepingPlanInfolist::configure($schema);
+    }
+
+    protected function getHeaderActions(): array
+    {
+        return [
+            PlanReportAction::preview(),
+            PlanReportAction::download(),
+        ];
     }
 }

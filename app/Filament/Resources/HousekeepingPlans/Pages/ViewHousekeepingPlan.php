@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HousekeepingPlans\Pages;
 
 use App\Filament\Resources\HousekeepingPlans\Actions\ApproveHousekeepingPlanAction;
+use App\Filament\Resources\HousekeepingPlans\Actions\PlanReportAction;
 use App\Filament\Resources\HousekeepingPlans\HousekeepingPlanResource;
 use App\Filament\Resources\HousekeepingPlans\Schemas\HousekeepingPlanInfolist;
 use App\Models\HousekeepingPlan;
@@ -37,6 +38,8 @@ class ViewHousekeepingPlan extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            PlanReportAction::preview(),
+            PlanReportAction::download(),
             ApproveHousekeepingPlanAction::approve(),
             ApproveHousekeepingPlanAction::reject(),
             EditAction::make(),
