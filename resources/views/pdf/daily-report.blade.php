@@ -33,7 +33,7 @@
         .task-table td.photo-cell { padding: 3px 4px; vertical-align: middle; }
         .photo-thumbs { border-collapse: separate; border-spacing: 2px; margin: 0; width: auto; }
         .photo-thumbs td { border: 0; padding: 0; }
-        .photo-thumb img { width: 50px; height: 50px; border: 1px solid #e5e7eb; border-radius: 3px; display: block; }
+        .photo-thumb img { width: 76px; height: 76px; border: 1px solid #e5e7eb; border-radius: 3px; display: block; }
         .empty { text-align: center; color: #111827; padding: 8px; }
         .footer { margin-top: 18px; font-size: 8px; color: #111827; text-align: right; }
     </style>
@@ -53,6 +53,9 @@
         $logo = is_file($logoPath)
             ? 'data:image/png;base64,'.base64_encode(file_get_contents($logoPath))
             : null;
+
+        $workStatus = $report['housekeeping']['work_status'] ?? \App\Support\Report\DailyReport::WORK_STATUS_ALL;
+        $workStatusLabel = \App\Support\Report\DailyReport::WORK_STATUSES[$workStatus] ?? 'Semua status pekerjaan';
     @endphp
 
     <div class="header">
@@ -63,6 +66,9 @@
                     <div class="meta">
                         Tanggal: <strong>{{ $report['date']->format('d M Y') }}</strong> &nbsp;|&nbsp;
                         Dicetak: {{ now()->format('d M Y H:i') }}
+                        @if($showHousekeeping)
+                            &nbsp;|&nbsp; Status Pekerjaan: <strong>{{ $workStatusLabel }}</strong>
+                        @endif
                     </div>
                 </td>
                 @if($showHousekeeping && $logo)
@@ -182,6 +188,7 @@
             $plansCompleted = $hk['plans_completed_today'] ?? collect();
             $tasksToday = $hk['tasks_today'] ?? collect();
             $bySupervisor = $hk['plans_by_supervisor'] ?? collect();
+            $taskStatuses = $hk['task_statuses'] ?? null;
 
             $overduePlans = $plansActive->filter(fn ($plan) => $plan->is_overdue);
             $sectionNumber = 0;

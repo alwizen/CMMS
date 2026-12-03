@@ -15,9 +15,10 @@ class DailyReportPdfController extends Controller
      * Generate Laporan.
      *
      * Query:
-     * - date     : tanggal laporan (default hari ini)
-     * - scope    : maintenance | housekeeping | all (default all)
-     * - plan_ids : daftar plan housekeeping yang dicetak (opsional, default semua)
+     * - date        : tanggal laporan (default hari ini)
+     * - scope       : maintenance | housekeeping | all (default all)
+     * - plan_ids    : daftar plan housekeeping yang dicetak (opsional, default semua)
+     * - work_status : all | done | done_and_in_progress (default all)
      */
     public function __invoke(Request $request)
     {
@@ -35,6 +36,8 @@ class DailyReportPdfController extends Controller
         if (! in_array($scope, ['maintenance', 'housekeeping', 'all'], true)) {
             $scope = 'all';
         }
+
+        $workStatus = DailyReport::normalizeWorkStatus($request->query('work_status'));
 
         $planIds = $scope === 'maintenance'
             ? []
@@ -54,7 +57,7 @@ class DailyReportPdfController extends Controller
             );
         }
 
-        $report = app(DailyReport::class)->build($date, $planIds, $user);
+        $report = app(DailyReport::class)->build($date, $planIds, $user, $workStatus);
 
         $pdf = Pdf::loadView('pdf.daily-report', [
             'report' => $report,

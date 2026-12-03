@@ -24,18 +24,62 @@ use Illuminate\Support\Collection;
 class DailyReport
 {
     /**
+     * Filter status pekerjaan housekeeping saat laporan digenerate.
+     */
+    public const WORK_STATUS_ALL = 'all';
+
+    public const WORK_STATUS_DONE = 'done';
+
+    public const WORK_STATUS_DONE_IN_PROGRESS = 'done_and_in_progress';
+
+    public const WORK_STATUSES = [
+        self::WORK_STATUS_ALL => 'Semua status pekerjaan',
+        self::WORK_STATUS_DONE => 'Hanya Done',
+        self::WORK_STATUS_DONE_IN_PROGRESS => 'Done dan In Progress',
+    ];
+
+    /**
      * @param  array<int, int>|null  $planIds
      */
-    public function build(CarbonInterface|string $date, ?array $planIds = null, ?User $user = null): array
-    {
+    public function build(
+        CarbonInterface|string $date,
+        ?array $planIds = null,
+        ?User $user = null,
+        ?string $workStatus = null,
+    ): array {
         $day = Carbon::parse($date)->startOfDay();
+        $workStatus = self::normalizeWorkStatus($workStatus);
 
         return [
             'date' => $day,
             'maintenance' => $this->maintenance($day),
-            'housekeeping' => $this->housekeeping($day, $planIds, $user),
+            'housekeeping' => $this->housekeeping($day, $planIds, $user, $workStatus),
             'requests' => $this->requests($day),
         ];
+    }
+
+    /**
+     * Normalisasi nilai filter status pekerjaan; nilai tak dikenal -> semua.
+     */
+    public static function normalizeWorkStatus(?string $workStatus): string
+    {
+        return array_key_exists((string) $workStatus, self::WORK_STATUSES)
+            ? (string) $workStatus
+            : self::WORK_STATUS_ALL;
+    }
+
+    /**
+     * Daftar status task yang ikut laporan. Null berarti semua status.
+     *
+     * @return array<int, string>|null
+     */
+    public static function statusesForWorkStatus(?string $workStatus): ?array
+    {
+        return match (self::normalizeWorkStatus($workStatus)) {
+            self::WORK_STATUS_DONE => ['Done'],
+            self::WORK_STATUS_DONE_IN_PROGRESS => ['Done', 'In Progress'],
+            default => null,
+        };
     }
 
     /**
@@ -159,15 +203,22 @@ class DailyReport
     /**
      * @param  array<int, int>|null  $planIds
      */
-    protected function housekeeping(CarbonInterface $day, ?array $planIds = null, ?User $user = null): array
-    {
+    protected function housekeeping(
+        CarbonInterface $day,
+        ?array $planIds = null,
+        ?User $user = null,
+        ?string $workStatus = null,
+    ): array {
         $planIds = $planIds ?: null;
+        $workStatus = self::normalizeWorkStatus($workStatus);
+        $statuses = self::statusesForWorkStatus($workStatus);
 
         [$started, $active, $completedPlans] = $this->resolvePlans($day, $user, $planIds);
 
         // Task yang selesai pada tanggal laporan (bisa dari plan mana pun).
         $completedTasks = HousekeepingPlanTask::query()
             ->whereDate('completed_at', $day)
+            ->when($statuses !== null, fn (Builder $query): Builder => $query->whereIn('status', $statuses))
             ->whereHas('plan', function (Builder $query) use ($user, $planIds): void {
                 $query->where('approval_status', HousekeepingPlan::APPROVAL_APPROVED);
 
@@ -183,13 +234,29 @@ class DailyReport
             ->orderBy('completed_at')
             ->get();
 
+        // Saat filter status aktif, plan yang tidak punya satu pun pekerjaan
+        // dengan status tersebut tidak perlu ditampilkan.
+        if ($statuses !== null) {
+            $hasMatchingTask = fn (HousekeepingPlan $plan): bool => $plan->tasks
+                ->whereIn('status', $statuses)
+                ->isNotEmpty();
+
+            $started = $started->filter($hasMatchingTask)->values();
+            $active = $active->filter($hasMatchingTask)->values();
+            $completedPlans = $completedPlans->filter($hasMatchingTask)->values();
+        }
+
         $planList = $active
             ->merge($completedPlans)
             ->merge($started)
             ->unique('id')
             ->sortBy('plan_date');
 
-        $tasks = $active->flatMap(fn (HousekeepingPlan $plan): Collection => $plan->tasks);
+        $tasksOf = fn (HousekeepingPlan $plan): Collection => $statuses === null
+            ? $plan->tasks
+            : $plan->tasks->whereIn('status', $statuses)->values();
+
+        $tasks = $active->flatMap($tasksOf);
 
         $done = $tasks->where('status', 'Done')->count();
 
@@ -198,7 +265,7 @@ class DailyReport
         // Dengan begitu sekali generate laporan seluruh pekerjaan tampil,
         // baik yang masih In Progress/Pending maupun yang sudah Done.
         $tasksToday = $active
-            ->flatMap(fn (HousekeepingPlan $plan): Collection => $plan->tasks)
+            ->flatMap($tasksOf)
             ->merge($completedTasks)
             ->unique('id')
             ->sortBy([
@@ -231,6 +298,8 @@ class DailyReport
             ->values();
 
         return [
+            'work_status' => $workStatus,
+            'task_statuses' => $statuses,
             'plans' => $planList->count(),
             'tasks_total' => $tasks->count(),
             'tasks_done' => $done,

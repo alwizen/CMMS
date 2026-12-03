@@ -281,4 +281,15 @@ class ApiDailyReportTest extends TestCase
 
         $this->getJson('/api/reports/daily-housekeeping')->assertUnauthorized();
     }
+
+    public function test_report_accepts_work_status_filter(): void
+    {
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
+
+        foreach (['all', 'done', 'done_and_in_progress'] as $workStatus) {
+            $this->get('/api/reports/daily-housekeeping?date=2026-11-18&work_status='.$workStatus)
+                ->assertOk()
+                ->assertHeader('content-type', 'application/pdf');
+        }
+    }
 }

@@ -14,8 +14,9 @@ class FieldDailyReportPdfController extends Controller
      * Laporan harian housekeeping untuk panel lapangan (`/app`).
      *
      * Query:
-     * - date     : tanggal laporan (default hari ini)
-     * - plan_ids : daftar plan yang dicetak (opsional, default semua milik user)
+     * - date        : tanggal laporan (default hari ini)
+     * - plan_ids    : daftar plan yang dicetak (opsional, default semua milik user)
+     * - work_status : all | done | done_and_in_progress (default all)
      */
     public function __invoke(Request $request)
     {
@@ -28,6 +29,8 @@ class FieldDailyReportPdfController extends Controller
         );
 
         $date = $request->query('date') ?: now()->toDateString();
+
+        $workStatus = DailyReport::normalizeWorkStatus($request->query('work_status'));
 
         $planIds = HousekeepingPlanSelection::ensureAllowed(
             HousekeepingPlanSelection::fromRequest($request),
@@ -43,7 +46,7 @@ class FieldDailyReportPdfController extends Controller
             HousekeepingReportGate::message($inspection),
         );
 
-        $report = app(DailyReport::class)->build($date, $planIds, $user);
+        $report = app(DailyReport::class)->build($date, $planIds, $user, $workStatus);
 
         $pdf = Pdf::loadView('pdf.daily-report', [
             'report' => $report,

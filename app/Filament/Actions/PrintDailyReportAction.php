@@ -34,6 +34,12 @@ class PrintDailyReportAction
         ];
 
         if ($scope === 'housekeeping') {
+            $fields[] = Select::make('work_status')
+                ->label('Status Pekerjaan')
+                ->options(DailyReport::WORK_STATUSES)
+                ->default(DailyReport::WORK_STATUS_ALL)
+                ->required();
+
             $fields[] = Toggle::make('all')
                 ->label('Cetak semua laporan milik saya')
                 ->default(true)
@@ -93,6 +99,12 @@ class PrintDailyReportAction
                     'date' => $data['date'],
                     'scope' => $scope,
                 ];
+
+                $workStatus = DailyReport::normalizeWorkStatus($data['work_status'] ?? null);
+
+                if ($scope === 'housekeeping' && $workStatus !== DailyReport::WORK_STATUS_ALL) {
+                    $params['work_status'] = $workStatus;
+                }
 
                 if (! empty($planIds)) {
                     $params['plan_ids'] = $planIds;

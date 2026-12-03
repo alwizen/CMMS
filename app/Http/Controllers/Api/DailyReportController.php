@@ -49,9 +49,10 @@ class DailyReportController extends Controller
      * Generate laporan harian housekeeping untuk aplikasi mobile.
      *
      * Query:
-     * - date     : tanggal laporan (default hari ini)
-     * - scope    : housekeeping (default) | all
-     * - plan_ids : daftar plan yang dicetak (opsional, default semua milik user)
+     * - date        : tanggal laporan (default hari ini)
+     * - scope       : housekeeping (default) | all
+     * - plan_ids    : daftar plan yang dicetak (opsional, default semua milik user)
+     * - work_status : all | done | done_and_in_progress (default all)
      *
      * Hanya user housekeeping (patra-jasa) atau role akses penuh yang boleh
      * mengunduh laporan ini.
@@ -64,6 +65,8 @@ class DailyReportController extends Controller
         abort_unless($this->canAccess($user), 403, 'Anda tidak berhak mengunduh laporan ini.');
 
         $date = $request->query('date') ?: now()->toDateString();
+
+        $workStatus = DailyReport::normalizeWorkStatus($request->query('work_status'));
 
         $planIds = HousekeepingPlanSelection::ensureAllowed(
             HousekeepingPlanSelection::fromRequest($request),
@@ -92,7 +95,7 @@ class DailyReportController extends Controller
 
         $scope = 'housekeeping';
 
-        $report = app(DailyReport::class)->build($date, $planIds, $user);
+        $report = app(DailyReport::class)->build($date, $planIds, $user, $workStatus);
 
         $pdf = Pdf::loadView('pdf.daily-report', [
             'report' => $report,

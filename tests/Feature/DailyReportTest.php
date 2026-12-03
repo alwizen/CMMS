@@ -724,4 +724,96 @@ class DailyReportTest extends TestCase
         $unscoped = app(DailyReport::class)->build('2026-11-16');
         $this->assertSame(2, $unscoped['housekeeping']['plans']);
     }
+
+    public function test_housekeeping_report_can_be_filtered_by_work_status(): void
+    {
+        $area = HousekeepingArea::create([
+            'company_id' => $this->equipment->area->company_id,
+            'code' => 'filter-status',
+            'name' => 'Area Filter Status',
+        ]);
+        $plan = HousekeepingPlan::create([
+            'housekeeping_area_id' => $area->id,
+            'plan_date' => '2026-11-16',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create(['housekeeping_plan_id' => $plan->id, 'name' => 'Sapu', 'status' => 'Pending']);
+        HousekeepingPlanTask::create(['housekeeping_plan_id' => $plan->id, 'name' => 'Pel', 'status' => 'In Progress']);
+        HousekeepingPlanTask::create(['housekeeping_plan_id' => $plan->id, 'name' => 'Ngepel', 'status' => 'Done']);
+        $plan->update([
+            'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        $all = app(DailyReport::class)->build('2026-11-16');
+        $this->assertSame(
+            ['Ngepel', 'Pel', 'Sapu'],
+            $all['housekeeping']['tasks_today']->pluck('name')->sort()->values()->all(),
+        );
+
+        $done = app(DailyReport::class)->build('2026-11-16', null, null, DailyReport::WORK_STATUS_DONE);
+        $this->assertSame(['Ngepel'], $done['housekeeping']['tasks_today']->pluck('name')->values()->all());
+        $this->assertSame(1, $done['housekeeping']['tasks_total']);
+        $this->assertSame(0, $done['housekeeping']['tasks_pending']);
+        $this->assertSame(DailyReport::WORK_STATUS_DONE, $done['housekeeping']['work_status']);
+
+        $doneInProgress = app(DailyReport::class)->build(
+            '2026-11-16',
+            null,
+            null,
+            DailyReport::WORK_STATUS_DONE_IN_PROGRESS,
+        );
+        $this->assertSame(
+            ['Ngepel', 'Pel'],
+            $doneInProgress['housekeeping']['tasks_today']->pluck('name')->sort()->values()->all(),
+        );
+        $this->assertSame(2, $doneInProgress['housekeeping']['tasks_total']);
+
+        $html = view('pdf.daily-report', ['report' => $done, 'scope' => 'housekeeping'])->render();
+        $this->assertStringContainsString('Ngepel', $html);
+        $this->assertStringNotContainsString('Sapu', $html);
+        $this->assertStringContainsString('Hanya Done', $html);
+
+        $htmlInProgress = view('pdf.daily-report', ['report' => $doneInProgress, 'scope' => 'housekeeping'])->render();
+        $this->assertStringContainsString('Ngepel', $htmlInProgress);
+        $this->assertStringContainsString('Pel', $htmlInProgress);
+        $this->assertStringNotContainsString('Sapu', $htmlInProgress);
+        $this->assertStringNotContainsString('Pending', $htmlInProgress);
+    }
+
+    public function test_print_action_redirects_with_work_status_filter(): void
+    {
+        Gate::before(fn () => true);
+        $this->actingAs($this->user);
+
+        Livewire::test(HousekeepingDashboard::class)
+            ->callAction('printDailyReport_housekeeping', data: [
+                'date' => '2026-11-16',
+                'all' => true,
+                'work_status' => DailyReport::WORK_STATUS_DONE_IN_PROGRESS,
+            ])
+            ->assertHasNoActionErrors()
+            ->assertRedirect(route('daily-report.pdf', [
+                'date' => '2026-11-16',
+                'scope' => 'housekeeping',
+                'work_status' => DailyReport::WORK_STATUS_DONE_IN_PROGRESS,
+            ]));
+    }
+
+    public function test_unknown_work_status_defaults_to_all(): void
+    {
+        $report = app(DailyReport::class)->build('2026-11-16', null, null, 'tidak-dikenal');
+
+        $this->assertSame(DailyReport::WORK_STATUS_ALL, $report['housekeeping']['work_status']);
+        $this->assertNull($report['housekeeping']['task_statuses']);
+    }
+
+    public function test_pdf_endpoint_accepts_work_status_filter(): void
+    {
+        $this->actingAs($this->user);
+
+        $this->get('/admin/daily-report/pdf?date=2026-11-16&scope=housekeeping&work_status=done')
+            ->assertOk()
+            ->assertHeader('content-type', 'application/pdf');
+    }
 }

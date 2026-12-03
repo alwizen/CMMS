@@ -1,8 +1,14 @@
 @php
+    $taskStatuses = $taskStatuses ?? null;
+
+    // Ringkasan plan tetap memakai seluruh checklist; filter status hanya
+    // memengaruhi baris pekerjaan yang dicetak.
     $planDone = $plan->tasks->where('status', 'Done')->count();
     $planTotal = $plan->tasks->count();
 
-    $tasks = $plan->tasks
+    $tasks = ($taskStatuses === null
+            ? $plan->tasks
+            : $plan->tasks->whereIn('status', $taskStatuses))
         ->sortBy(fn ($task) => sprintf(
             '%s|%010d',
             (string) $task->facility?->name,
