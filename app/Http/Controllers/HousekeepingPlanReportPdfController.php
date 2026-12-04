@@ -7,6 +7,7 @@ use App\Support\HousekeepingVisibility;
 use App\Support\Report\DailyReport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class HousekeepingPlanReportPdfController extends Controller
@@ -46,7 +47,10 @@ class HousekeepingPlanReportPdfController extends Controller
             'previewPlan' => $plan,
         ])->setPaper('a4', 'portrait');
 
-        $filename = 'laporan-housekeeping-'.($plan->plan_number ?: $plan->id).'.pdf';
+        $area = Str::slug((string) $plan->area?->name);
+        $filename = 'laporan-housekeeping-'.($plan->plan_number ?: $plan->id)
+            .($area !== '' ? '-'.$area : '')
+            .'.pdf';
 
         return $isPreview
             ? $pdf->stream('preview-'.$filename)

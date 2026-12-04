@@ -95,6 +95,10 @@ class HousekeepingPlanReportPdfTest extends TestCase
             ->assertOk()
             ->assertHeader('content-type', 'application/pdf');
 
+        $this->assertStringContainsString(
+            '-area.pdf',
+            (string) $response->headers->get('content-disposition'),
+        );
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
 }
