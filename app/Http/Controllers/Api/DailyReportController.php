@@ -10,6 +10,7 @@ use App\Support\Report\DailyReport;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class DailyReportController extends Controller
@@ -102,7 +103,21 @@ class DailyReportController extends Controller
             'scope' => $scope,
         ])->setPaper('a4', 'portrait');
 
-        $filename = 'laporan-harian-housekeeping-'.date('Ymd', strtotime($date)).'.pdf';
+        $areaSlugs = collect($report['housekeeping']['plan_list'])
+            ->map(fn ($plan): ?string => $plan->area?->name)
+            ->filter()
+            ->map(fn (string $name): string => Str::slug($name))
+            ->filter()
+            ->unique()
+            ->values();
+
+        $areaPart = match (true) {
+            $areaSlugs->count() === 1 => '-'.$areaSlugs->first(),
+            $areaSlugs->count() > 1 => '-semua-area',
+            default => '',
+        };
+
+        $filename = 'laporan-harian-housekeeping-'.date('Ymd', strtotime($date)).$areaPart.'.pdf';
 
         $contents = $pdf->output();
 

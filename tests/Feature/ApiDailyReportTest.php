@@ -85,8 +85,41 @@ class ApiDailyReportTest extends TestCase
 
         $response->assertOk();
         $response->assertHeader('content-type', 'application/pdf');
-        $response->assertHeader('content-disposition', 'attachment; filename="laporan-harian-housekeeping-20261118.pdf"');
+        $response->assertHeader('content-disposition', 'attachment; filename="laporan-harian-housekeeping-20261118-penerimaan.pdf"');
         $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+
+    public function test_daily_report_filename_uses_semua_area_for_multiple_areas(): void
+    {
+        $otherArea = HousekeepingArea::create([
+            'company_id' => $this->area->company_id,
+            'code' => 'gudang',
+            'name' => 'Gudang',
+        ]);
+        $otherPlan = HousekeepingPlan::create([
+            'housekeeping_area_id' => $otherArea->id,
+            'plan_date' => '2026-11-18',
+            'status' => 'In Progress',
+        ]);
+        HousekeepingPlanTask::create([
+            'housekeeping_plan_id' => $otherPlan->id,
+            'name' => 'Bersih Gudang',
+            'status' => 'Pending',
+        ]);
+        $otherPlan->update([
+            'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        $user = $this->petugasAssignedToPlan();
+        $otherPlan->users()->attach($user->id);
+
+        Sanctum::actingAs($user, ['*']);
+
+        $response = $this->get('/api/reports/daily-housekeeping?date=2026-11-18');
+
+        $response->assertOk();
+        $response->assertHeader('content-disposition', 'attachment; filename="laporan-harian-housekeeping-20261118-semua-area.pdf"');
     }
 
     public function test_full_access_roles_can_download_daily_report(): void
