@@ -14,6 +14,8 @@
         .header-logo { text-align: right; width: 140px; }
         .header-logo img { height: 38px; width: auto; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+        thead { display: table-header-group; }
+        tr { page-break-inside: avoid; break-inside: avoid; }
         th, td { border: 1px solid #d1d5db; padding: 4px 6px; text-align: left; vertical-align: top; }
         th { background: #f3f4f6; font-weight: 600; }
         .cards { width: 100%; border-collapse: separate; border-spacing: 6px 0; margin: 4px 0 2px; }
@@ -29,7 +31,8 @@
         .photo-label { font-size: 7px; color: #111827; }
 
         /* Pekerjaan + dokumentasi foto housekeeping di PDF (satu tabel) */
-        .plan-block { page-break-inside: avoid; margin-bottom: 10px; }
+        .plan-block { margin-bottom: 10px; }
+        .plan-summary { page-break-inside: avoid; break-inside: avoid; }
         .task-table td.photo-cell { padding: 3px 4px; vertical-align: middle; }
         .photo-thumbs { border-collapse: separate; border-spacing: 2px; margin: 0; width: auto; }
         .photo-thumbs td { border: 0; padding: 0; }

@@ -18,7 +18,7 @@
 @endphp
 
 <div class="plan-block">
-<table style="margin-top:6px;">
+<table class="plan-summary" style="margin-top:6px;">
     <thead>
         <tr>
             <th colspan="2">{{ $plan->plan_number }}</th>
