@@ -224,7 +224,7 @@
             </div>
         @endif
 
-        <table class="cards">
+        {{-- <table class="cards">
             <tr>
                 <td><div class="value">{{ $plansActive->count() }}</div><div class="label">Plan Berjalan</div></td>
                 <td><div class="value">{{ $plansStarted->count() }}</div><div class="label">Plan Dimulai Hari Ini</div></td>
@@ -232,7 +232,7 @@
                 <td><div class="value">{{ $tasksToday->where('status', 'Done')->count() }}/{{ $tasksToday->count() }}</div><div class="label">Pekerjaan Selesai</div></td>
                 <td><div class="value">{{ $overduePlans->count() }}</div><div class="label">Plan Melewati SLA</div></td>
             </tr>
-        </table>
+        </table> --}}
 
         {{-- Laporan dipisah per Penanggung Jawab (PJ) area. --}}
         @forelse($bySupervisor as $pj)

@@ -28,7 +28,7 @@
     </thead>
     <tbody>
         <tr>
-            <td colspan="2">PJ: {{ $plan->area?->supervisor?->name ?? '-' }}</td>
+            <td colspan="2">Penanggung Jawab: {{ $plan->area?->supervisor?->name ?? '-' }}</td>
             <td colspan="2">
                 Checklist: {{ $planDone }}/{{ $planTotal }} ({{ $plan->progress_percent }}%)
                 &nbsp;|&nbsp; SLA {{ $plan->area?->sla_days ?? 1 }} hari
