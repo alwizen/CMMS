@@ -5,6 +5,7 @@ use App\Http\Controllers\Auth\InvitationController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DailyReportPdfController;
+use App\Http\Controllers\DocumentUploadUrlController;
 use App\Http\Controllers\FieldDailyReportPdfController;
 use App\Http\Controllers\HousekeepingPlanReportPdfController;
 use App\Http\Controllers\HsseMonthlyReportPdfController;
@@ -43,6 +44,9 @@ Route::post('/invitation/{user}', [InvitationController::class, 'store'])
     ->name('invitations.store');
 
 Route::middleware(['auth'])->group(function () {
+    Route::post('/admin/documents/upload-url', DocumentUploadUrlController::class)
+        ->name('documents.upload-url');
+
     Route::get('/admin/maintenance-histories/pdf', MaintenanceHistoryPdfController::class)
         ->name('maintenance-histories.pdf');
 

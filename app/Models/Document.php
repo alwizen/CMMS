@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Support\DocumentNumber;
+use App\Support\Documents\DocumentStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -47,6 +48,10 @@ class Document extends Model
             if (blank($record->uploaded_by) && auth()->check()) {
                 $record->uploaded_by = auth()->id();
             }
+        });
+
+        static::deleting(function (Document $record) {
+            DocumentStorage::delete($record->file_path);
         });
     }
 

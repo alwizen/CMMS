@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\Documents\Schemas;
 
+use App\Forms\Components\DirectR2Upload;
 use App\Models\Document;
 use App\Models\Equipment;
 use App\Models\EquipmentType;
+use App\Support\Documents\DocumentStorage;
+use Closure;
 use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -81,13 +83,21 @@ class DocumentForm
 
                 Section::make('File & Notes')
                     ->schema([
-                        FileUpload::make('file_path')
+                        DirectR2Upload::make('file_path')
                             ->label('Document File')
-                            ->disk('local')
-                            ->directory('documents')
-                            ->visibility('private')
-                            ->maxSize(20480)
-                            ->openable()
+                            ->rules(fn (): array => [
+                                function (string $attribute, mixed $value, Closure $fail): void {
+                                    if (blank($value)) {
+                                        return;
+                                    }
+
+                                    $error = DocumentStorage::validationError((string) $value);
+
+                                    if ($error !== null) {
+                                        $fail($error);
+                                    }
+                                },
+                            ])
                             ->columnSpanFull(),
                         Textarea::make('description')
                             ->label('Description')
