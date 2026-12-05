@@ -4,6 +4,7 @@ namespace App\Filament\Resources\WorkOrders\Schemas;
 
 use App\Models\Activity;
 use App\Models\Equipment;
+use App\Models\EquipmentType;
 use App\Models\MaintenanceRequest;
 use App\Models\User;
 use App\Models\WorkOrder;
@@ -26,11 +27,24 @@ class WorkOrderForm
                             ->label('Work Order Number')
                             ->disabled()
                             ->dehydrated(false),
+                        Select::make('equipment_type_id')
+                            ->label('Equipment Type')
+                            ->options(EquipmentType::pluck('name', 'id'))
+                            ->default(fn (?WorkOrder $record) => $record?->equipment?->equipment_type_id)
+                            ->required()
+                            ->placeholder('Select equipment type')
+                            ->dehydrated(false)
+                            ->reactive()
+                            ->afterStateUpdated(function ($set) {
+                                $set('equipment_id', null);
+                                $set('interval', null);
+                            }),
                         Select::make('equipment_id')
                             ->label('Equipment')
-                            ->options(Equipment::pluck('tag_number', 'id'))
+                            ->options(fn ($get) => Equipment::where('equipment_type_id', $get('equipment_type_id'))->pluck('tag_number', 'id'))
                             ->required()
-                            ->placeholder('Select equipment'),
+                            ->placeholder('Select equipment')
+                            ->visible(fn ($get) => filled($get('equipment_type_id'))),
                         Select::make('classification')
                             ->label('Classification')
                             ->options(WorkOrder::CLASSIFICATIONS)
@@ -38,12 +52,18 @@ class WorkOrderForm
                             ->placeholder('Select classification'),
                         Select::make('interval')
                             ->label('Interval')
-                            ->options(Activity::INTERVALS)
+                            ->options(fn ($get) => Activity::query()
+                                ->where('equipment_type_id', $get('equipment_type_id'))
+                                ->whereNotNull('interval')
+                                ->distinct()
+                                ->pluck('interval')
+                                ->mapWithKeys(fn ($interval) => [$interval => Activity::INTERVALS[$interval] ?? $interval]))
                             ->nullable()
                             ->placeholder('Select interval'),
                         Select::make('status')
                             ->label('Status')
                             ->options(WorkOrder::STATUSES)
+                            ->default('Pending')
                             ->required()
                             ->placeholder('Select status'),
                     ])
@@ -64,6 +84,7 @@ class WorkOrderForm
                         Select::make('issued_by')
                             ->label('Issued By')
                             ->options(User::pluck('name', 'id'))
+                            ->default(fn () => auth()->id())
                             ->required()
                             ->placeholder('Select issuer'),
                         Select::make('fungsi')
@@ -78,6 +99,7 @@ class WorkOrderForm
                             ->options(User::technicianCoordinatorOptions())
                             ->searchable()
                             ->nullable()
+                            ->hidden()
                             ->placeholder('Terisi otomatis saat mulai dikerjakan')
                             ->helperText('Diisi otomatis oleh user yang memulai pengerjaan.'),
                         DateTimePicker::make('start_at')
