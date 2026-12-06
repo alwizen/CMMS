@@ -4,11 +4,10 @@ namespace App\Filament\Resources\RelationManagers;
 
 use App\Models\AuditLog;
 use Filament\Actions\Action;
-use Filament\Infolists\Components\RepeatableEntry;
-use Filament\Infolists\Components\RepeatableEntry\TableColumn;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\View;
 use Filament\Support\Enums\Width;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
@@ -103,26 +102,8 @@ class ActivityHistoryRelationManager extends RelationManager
                                 ->columns(4),
                             Section::make('Perubahan Data')
                                 ->schema([
-                                    RepeatableEntry::make('diff')
-                                        ->hiddenLabel()
-                                        ->state($record->diffRows())
-                                        ->table([
-                                            TableColumn::make('Field'),
-                                            TableColumn::make('Sebelum'),
-                                            TableColumn::make('Sesudah'),
-                                        ])
-                                        ->schema([
-                                            TextEntry::make('field')
-                                                ->label('Field')
-                                                ->weight('medium'),
-                                            TextEntry::make('old')
-                                                ->label('Sebelum')
-                                                ->placeholder('-'),
-                                            TextEntry::make('new')
-                                                ->label('Sesudah')
-                                                ->placeholder('-'),
-                                        ])
-                                        ->placeholder('Tidak ada detail atribut untuk aktivitas ini.'),
+                                    View::make('filament.audit-log-table')
+                                        ->viewData(['log' => $record]),
                                 ]),
                         ];
                     }),

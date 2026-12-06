@@ -45,6 +45,7 @@ class AuditLogRelationManagerTest extends TestCase
             ->assertOk()
             ->mountTableAction('detail', $log)
             ->assertMountedActionModalSee('Detail Perubahan')
+            ->assertMountedActionModalSee('fi-ta-table')
             ->assertMountedActionModalSee('Sebelum')
             ->assertMountedActionModalSee('Sesudah')
             ->assertMountedActionModalSee('P-101')
