@@ -3,10 +3,10 @@
 namespace App\Filament\Resources\WorkOrders\Tables;
 
 use App\Filament\Resources\WorkOrders\Actions\ReviewWorkOrderAction;
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\Activity;
 use App\Models\WorkOrder;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -89,6 +89,7 @@ class WorkOrdersTable
                     ->toggleable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 Filter::make('start_period')
                     ->label('Rentang Tanggal Mulai')
                     ->schema([
@@ -129,14 +130,17 @@ class WorkOrdersTable
                         : $query),
             ])
             ->recordActions([
-                ReviewWorkOrderAction::approve(),
-                ReviewWorkOrderAction::reject(),
                 ActionGroup::make([
+                    ReviewWorkOrderAction::approve(),
+                    ReviewWorkOrderAction::reject(),
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make(),
-                ]),
-
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
     }
 }

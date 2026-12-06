@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MaintenanceRequests;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\MaintenanceRequests\Pages\CreateMaintenanceRequest;
 use App\Filament\Resources\MaintenanceRequests\Pages\EditMaintenanceRequest;
 use App\Filament\Resources\MaintenanceRequests\Pages\ListMaintenanceRequests;
@@ -19,6 +21,9 @@ use UnitEnum;
 
 class MaintenanceRequestResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = MaintenanceRequest::class;
 
     protected static ?string $navigationLabel = 'Maintenance Requests';

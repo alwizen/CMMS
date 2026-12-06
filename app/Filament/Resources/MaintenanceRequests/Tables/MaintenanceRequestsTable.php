@@ -2,9 +2,9 @@
 
 namespace App\Filament\Resources\MaintenanceRequests\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\MaintenanceRequest;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -66,6 +66,7 @@ class MaintenanceRequestsTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('equipment_id')
                     ->label('Equipment')
                     ->relationship('equipment', 'tag_number')
@@ -76,13 +77,15 @@ class MaintenanceRequestsTable
                     ->options(MaintenanceRequest::STATUSES),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
-        // ->toolbarActions([
-        //     BulkActionGroup::make([
-        //         DeleteBulkAction::make(),
-        //     ]),
-        // ]);
     }
 }

@@ -6,6 +6,7 @@ use App\Filament\App\Resources\WorkOrders\Pages\ListWorkOrders;
 use App\Filament\App\Resources\WorkOrders\Pages\ViewWorkOrder;
 use App\Filament\App\Resources\WorkOrders\RelationManagers\ActivitiesRelationManager;
 use App\Filament\App\Resources\WorkOrders\Tables\WorkOrdersTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\WorkOrders\Schemas\WorkOrderInfolist;
 use App\Models\WorkOrder;
 use App\Support\UserVisibility;
@@ -19,6 +20,8 @@ use UnitEnum;
 
 class WorkOrderResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = WorkOrder::class;
 
     protected static ?string $navigationLabel = 'Work Order';

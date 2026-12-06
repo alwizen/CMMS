@@ -7,9 +7,12 @@ use App\Support\Documents\DocumentStorage;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Document extends Model
 {
+    use SoftDeletes;
+
     public const TYPES = [
         'certification' => 'Certification',
         'pnid' => 'P&ID',

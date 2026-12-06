@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Documents;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\Documents\Pages\CreateDocument;
 use App\Filament\Resources\Documents\Pages\EditDocument;
 use App\Filament\Resources\Documents\Pages\ListDocuments;
@@ -17,6 +19,9 @@ use UnitEnum;
 
 class DocumentResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = Document::class;
 
     protected static ?string $navigationLabel = 'Arsip Dokumen';

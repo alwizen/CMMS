@@ -5,10 +5,13 @@ namespace App\Models;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 
 class MaintenanceHistory extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'equipment_id',
         'work_order_id',

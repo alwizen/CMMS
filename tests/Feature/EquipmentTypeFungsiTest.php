@@ -4,8 +4,10 @@ namespace Tests\Feature;
 
 use App\Filament\Resources\EquipmentTypes\Pages\CreateEquipmentType;
 use App\Filament\Resources\EquipmentTypes\Pages\EditEquipmentType;
+use App\Filament\Resources\EquipmentTypes\Pages\ListEquipmentTypes;
 use App\Models\EquipmentType;
 use App\Models\User;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
@@ -53,6 +55,23 @@ class EquipmentTypeFungsiTest extends TestCase
             ->fillForm(['fungsi' => 'HSSE'])
             ->call('save')
             ->assertHasNoFormErrors();
+
+        $this->assertSame('HSSE', $type->fresh()->fungsi);
+    }
+
+    public function test_fungsi_can_be_changed_inline_from_table(): void
+    {
+        $type = EquipmentType::create([
+            'code' => 'pompa',
+            'name' => 'Pompa',
+            'fungsi' => 'MOS LTSA',
+            'status' => true,
+        ]);
+
+        Filament::setCurrentPanel(Filament::getPanel('admin'));
+
+        Livewire::test(ListEquipmentTypes::class)
+            ->call('updateTableColumnState', 'fungsi', (string) $type->getKey(), 'HSSE');
 
         $this->assertSame('HSSE', $type->fresh()->fungsi);
     }

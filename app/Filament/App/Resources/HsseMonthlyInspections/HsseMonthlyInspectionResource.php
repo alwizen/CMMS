@@ -6,6 +6,7 @@ use App\Filament\App\Resources\HsseMonthlyInspections\Pages\ListHsseMonthlyInspe
 use App\Filament\App\Resources\HsseMonthlyInspections\Pages\ViewHsseMonthlyInspection;
 use App\Filament\App\Resources\HsseMonthlyInspections\RelationManagers\ItemsRelationManager;
 use App\Filament\App\Resources\HsseMonthlyInspections\Tables\HsseMonthlyInspectionsTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\HsseMonthlyInspections\Schemas\HsseMonthlyInspectionInfolist;
 use App\Models\HsseMonthlyInspection;
 use App\Support\HsseVisibility;
@@ -19,6 +20,8 @@ use UnitEnum;
 
 class HsseMonthlyInspectionResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = HsseMonthlyInspection::class;
 
     protected static ?string $navigationLabel = 'Inspection Bulanan';

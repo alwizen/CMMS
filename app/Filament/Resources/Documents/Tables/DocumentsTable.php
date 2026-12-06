@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\Documents\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\Document;
 use Filament\Actions\Action;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -80,6 +80,7 @@ class DocumentsTable
                     }),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('document_type')
                     ->label('Document Type')
                     ->options(Document::TYPES),
@@ -109,22 +110,24 @@ class DocumentsTable
                     }),
             ])
             ->recordActions([
-                Action::make('open_file')
-                    ->label('Open File')
-                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
-                    ->url(fn (Document $record): string => URL::temporarySignedRoute(
-                        'documents.file',
-                        now()->addMinutes(30),
-                        ['document' => $record->id],
-                    ))
-                    ->openUrlInNewTab()
-                    ->visible(fn (Document $record): bool => filled($record->file_path)),
-                EditAction::make(),
+                ActionGroup::make([
+                    Action::make('open_file')
+                        ->label('Open File')
+                        ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                        ->url(fn (Document $record): string => URL::temporarySignedRoute(
+                            'documents.file',
+                            now()->addMinutes(30),
+                            ['document' => $record->id],
+                        ))
+                        ->openUrlInNewTab()
+                        ->visible(fn (Document $record): bool => filled($record->file_path)),
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
-        // ->toolbarActions([
-        //     BulkActionGroup::make([
-        //         DeleteBulkAction::make(),
-        //     ]),
-        // ]);
     }
 }

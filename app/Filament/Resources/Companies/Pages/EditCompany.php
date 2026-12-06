@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Companies\Pages;
 
 use App\Filament\Resources\Companies\CompanyResource;
+use App\Filament\Support\SoftDeleteActions;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
 
@@ -14,6 +15,7 @@ class EditCompany extends EditRecord
     {
         return [
             Actions\DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 

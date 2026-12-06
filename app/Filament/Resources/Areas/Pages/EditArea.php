@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Areas\Pages;
 
 use App\Filament\Resources\Areas\AreaResource;
+use App\Filament\Support\SoftDeleteActions;
 use App\Support\Code;
 use Filament\Actions;
 use Filament\Resources\Pages\EditRecord;
@@ -15,6 +16,7 @@ class EditArea extends EditRecord
     {
         return [
             Actions\DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 

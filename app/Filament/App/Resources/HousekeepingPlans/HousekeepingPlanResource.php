@@ -6,6 +6,7 @@ use App\Filament\App\Resources\HousekeepingPlans\Pages\ListHousekeepingPlans;
 use App\Filament\App\Resources\HousekeepingPlans\Pages\ViewHousekeepingPlan;
 use App\Filament\App\Resources\HousekeepingPlans\RelationManagers\TasksRelationManager;
 use App\Filament\App\Resources\HousekeepingPlans\Tables\HousekeepingPlansTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\HousekeepingPlans\Schemas\HousekeepingPlanInfolist;
 use App\Models\HousekeepingPlan;
 use App\Support\HousekeepingVisibility;
@@ -19,6 +20,8 @@ use UnitEnum;
 
 class HousekeepingPlanResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = HousekeepingPlan::class;
 
     protected static ?string $navigationLabel = 'Plan Harian';

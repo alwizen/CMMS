@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\WorkOrders;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\WorkOrders\Pages\CreateWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\ListWorkOrders;
@@ -18,6 +20,9 @@ use UnitEnum;
 
 class WorkOrderResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = WorkOrder::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClipboardDocumentList;

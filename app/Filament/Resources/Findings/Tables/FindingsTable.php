@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Findings\Tables;
 
 use App\Filament\Resources\WorkOrders\Actions\SubmitFindingRequestAction;
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\WorkOrderFinding;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
 use Filament\Tables\Columns\TextColumn;
@@ -82,6 +84,7 @@ class FindingsTable
                     ->toggleable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('status')
                     ->label('Status')
                     ->options(WorkOrderFinding::STATUSES),
@@ -102,8 +105,15 @@ class FindingsTable
                         ->when($data['until'] ?? null, fn (Builder $q, $date) => $q->whereDate('created_at', '<=', $date))),
             ])
             ->recordActions([
-                ViewAction::make(),
-                SubmitFindingRequestAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    SubmitFindingRequestAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->emptyStateHeading('Belum ada temuan')
             ->emptyStateDescription('Temuan terbentuk otomatis dari hasil checklist work order yang bermasalah (Poor/Not Working atau di luar batas).');

@@ -8,6 +8,7 @@ use App\Filament\App\Resources\MaintenanceRequests\Pages\ListMaintenanceRequests
 use App\Filament\App\Resources\MaintenanceRequests\Pages\ViewMaintenanceRequest;
 use App\Filament\App\Resources\MaintenanceRequests\Schemas\MaintenanceRequestForm;
 use App\Filament\App\Resources\MaintenanceRequests\Tables\MaintenanceRequestsTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\MaintenanceRequests\Schemas\MaintenanceRequestInfolist;
 use App\Models\MaintenanceRequest;
 use App\Support\UserVisibility;
@@ -21,6 +22,8 @@ use UnitEnum;
 
 class MaintenanceRequestResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = MaintenanceRequest::class;
 
     protected static ?string $navigationLabel = 'Request';

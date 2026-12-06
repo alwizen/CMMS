@@ -2,15 +2,15 @@
 
 namespace App\Filament\Resources\Users;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\Users\Pages\ManageUsers;
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\Regu;
 use App\Models\User;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DateTimePicker;
@@ -29,6 +29,9 @@ use UnitEnum;
 
 class UserResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = User::class;
 
     protected static ?string $navigationLabel = 'Pengguna';
@@ -141,32 +144,31 @@ class UserResource extends Resource
                     ->boolean(),
             ])
             ->filters([
-                //
+                SoftDeleteActions::trashedFilter(),
             ])
             ->recordActions([
-                Action::make('SetRole')
-                    ->icon('heroicon-m-adjustments-vertical')
-                    ->schema([
-                        Select::make('role')
-                            ->relationship('roles', 'name')
-                            // ->multiple()
-                            ->required()
-                            ->searchable()
-                            ->preload()
-                            ->optionsLimit(10)
-                            ->getOptionLabelFromRecordUsing(fn ($record) => $record->name),
-                    ]),
                 ActionGroup::make([
+                    Action::make('SetRole')
+                        ->icon('heroicon-m-adjustments-vertical')
+                        ->schema([
+                            Select::make('role')
+                                ->relationship('roles', 'name')
+                                // ->multiple()
+                                ->required()
+                                ->searchable()
+                                ->preload()
+                                ->optionsLimit(10)
+                                ->getOptionLabelFromRecordUsing(fn ($record) => $record->name),
+                        ]),
                     ViewAction::make(),
                     EditAction::make(),
-                    DeleteAction::make(),
-                ]),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
-            // ->toolbarActions([
-            //     BulkActionGroup::make([
-            //         DeleteBulkAction::make(),
-            //     ]),
-            // ]);
     }
 
     public static function getPages(): array

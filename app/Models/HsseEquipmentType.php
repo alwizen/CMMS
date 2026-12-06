@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Tipe equipment HSSE (HIDRANT, VALVE, APAR, dst). Terpisah dari
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class HsseEquipmentType extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'code',
         'name',

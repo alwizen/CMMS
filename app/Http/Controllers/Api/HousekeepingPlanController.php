@@ -531,7 +531,7 @@ class HousekeepingPlanController extends Controller
         $this->authorizePlanManager($request);
 
         $plan = HousekeepingPlan::findOrFail($id);
-        $plan->delete();
+        $plan->forceDelete();
 
         return response()->json([
             'success' => true,

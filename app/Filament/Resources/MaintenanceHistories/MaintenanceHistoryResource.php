@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\MaintenanceHistories;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\MaintenanceHistories\Pages\CreateMaintenanceHistory;
 use App\Filament\Resources\MaintenanceHistories\Pages\EditMaintenanceHistory;
 use App\Filament\Resources\MaintenanceHistories\Pages\ListMaintenanceHistories;
@@ -20,6 +22,9 @@ use UnitEnum;
 
 class MaintenanceHistoryResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = MaintenanceHistory::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedClock;

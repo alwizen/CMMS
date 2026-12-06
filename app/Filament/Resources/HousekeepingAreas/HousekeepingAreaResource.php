@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HousekeepingAreas;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HousekeepingAreas\Pages\CreateHousekeepingArea;
 use App\Filament\Resources\HousekeepingAreas\Pages\EditHousekeepingArea;
 use App\Filament\Resources\HousekeepingAreas\Pages\ListHousekeepingAreas;
@@ -18,6 +20,9 @@ use UnitEnum;
 
 class HousekeepingAreaResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HousekeepingArea::class;
 
     protected static ?string $navigationLabel = 'Housekeeping Area';

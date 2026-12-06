@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\MaintenanceRequests\Pages;
 
 use App\Filament\Resources\MaintenanceRequests\MaintenanceRequestResource;
+use App\Filament\Support\SoftDeleteActions;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -14,6 +15,7 @@ class EditMaintenanceRequest extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 }

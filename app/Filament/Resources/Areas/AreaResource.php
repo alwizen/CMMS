@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Areas;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\Areas\Pages\CreateArea;
 use App\Filament\Resources\Areas\Pages\EditArea;
 use App\Filament\Resources\Areas\Pages\ListAreas;
@@ -18,6 +20,9 @@ use UnitEnum;
 
 class AreaResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = Area::class;
 
     protected static ?string $navigationLabel = 'Equipment Area';

@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HsseMonthlyInspections\RelationManagers;
 
 use App\Models\HsseChecklistItem;
+use App\Models\HsseEquipmentType;
 use App\Models\HsseInspectionItem;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
@@ -91,7 +92,7 @@ class ItemsRelationManager extends RelationManager
             ->filters([
                 SelectFilter::make('hsse_equipment_type')
                     ->label('Tipe Equipment')
-                    ->options(fn (): array => \App\Models\HsseEquipmentType::query()
+                    ->options(fn (): array => HsseEquipmentType::query()
                         ->orderBy('sort_order')
                         ->pluck('name', 'id')
                         ->all())

@@ -7,6 +7,7 @@ use App\Filament\App\Resources\HousekeepingRequests\Pages\EditHousekeepingReques
 use App\Filament\App\Resources\HousekeepingRequests\Pages\ListHousekeepingRequests;
 use App\Filament\App\Resources\HousekeepingRequests\Pages\ViewHousekeepingRequest;
 use App\Filament\App\Resources\HousekeepingRequests\Tables\HousekeepingRequestsTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\HousekeepingRequests\Schemas\HousekeepingRequestForm;
 use App\Filament\Resources\HousekeepingRequests\Schemas\HousekeepingRequestInfolist;
 use App\Models\HousekeepingRequest;
@@ -20,6 +21,8 @@ use UnitEnum;
 
 class HousekeepingRequestResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = HousekeepingRequest::class;
 
     protected static ?string $navigationLabel = 'Request Housekeeping';

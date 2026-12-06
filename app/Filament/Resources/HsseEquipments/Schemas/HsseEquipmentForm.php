@@ -33,8 +33,8 @@ class HsseEquipmentForm
                             ->label('Regu')
                             ->options(fn (): array => Regu::options())
                             ->searchable()
-                            ->required()
-                            ->helperText('Semua anggota regu ini boleh mengisi checklist equipment.'),
+                            ->placeholder('Belum ditentukan')
+                            ->helperText('Semua anggota regu ini boleh mengisi checklist equipment. Boleh dikosongkan dulu, mis. hasil import dari Maintenance.'),
                         Select::make('area_id')
                             ->label('Area (Equipment)')
                             ->options(fn (): array => Area::query()

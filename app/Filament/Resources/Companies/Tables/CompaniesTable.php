@@ -3,9 +3,9 @@
 namespace App\Filament\Resources\Companies\Tables;
 
 use App\Filament\Resources\Areas\AreaResource;
+use App\Filament\Support\SoftDeleteActions;
 use Filament\Actions\Action;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -40,24 +40,27 @@ class CompaniesTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 TernaryFilter::make('is_active')
                     ->label('Status'),
             ])
             ->recordActions([
-                EditAction::make(),
-                Action::make('view_areas')
-                    ->label('Lihat Area')
-                    ->icon('heroicon-m-map-pin')
-                    ->url(fn ($record) => AreaResource::getUrl('index', [
-                        'tableFilters' => [
-                            'company_id' => ['value' => $record->id],
-                        ],
-                    ])),
+                ActionGroup::make([
+                    EditAction::make(),
+                    Action::make('view_areas')
+                        ->label('Lihat Area')
+                        ->icon('heroicon-m-map-pin')
+                        ->url(fn ($record) => AreaResource::getUrl('index', [
+                            'tableFilters' => [
+                                'company_id' => ['value' => $record->id],
+                            ],
+                        ])),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
-        // ->toolbarActions([
-        //     BulkActionGroup::make([
-        //         DeleteBulkAction::make(),
-        //     ]),
-        // ]);
     }
 }

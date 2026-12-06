@@ -2,10 +2,14 @@
 
 namespace App\Filament\Resources\KpiSettings;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\KpiSettings\Pages\ListKpiSettings;
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\KpiMetric;
 use App\Support\Kpi\KpiRegistry;
 use BackedEnum;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -24,6 +28,9 @@ use UnitEnum;
  */
 class KpiSettingResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = KpiMetric::class;
 
     protected static ?string $navigationLabel = 'KPI Metric Settings';
@@ -103,6 +110,7 @@ class KpiSettingResource extends Resource
                     ->boolean(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('source')
                     ->label('Sumber')
                     ->options([
@@ -113,7 +121,14 @@ class KpiSettingResource extends Resource
                     ]),
             ])
             ->recordActions([
-                EditAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->defaultSort('source');
     }

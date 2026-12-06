@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HousekeepingPlans\Tables;
 
 use App\Filament\Resources\HousekeepingPlans\Actions\ApproveHousekeepingPlanAction;
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\HousekeepingPlan;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -99,6 +100,7 @@ class HousekeepingPlansTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('housekeeping_area_id')
                     ->label('Area')
                     ->relationship('area', 'name'),
@@ -121,8 +123,12 @@ class HousekeepingPlansTable
                     ApproveHousekeepingPlanAction::approve(),
                     ApproveHousekeepingPlanAction::reject(),
                     EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
                 ])
-                    ->label('Aksi'),
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->defaultSort('plan_date', 'desc');
     }

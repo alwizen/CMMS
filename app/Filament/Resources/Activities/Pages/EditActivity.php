@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Activities\Pages;
 
 use App\Filament\Resources\Activities\ActivityResource;
+use App\Filament\Support\SoftDeleteActions;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -14,6 +15,7 @@ class EditActivity extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 }

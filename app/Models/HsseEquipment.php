@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Equipment HSSE. Area diambil dari master data yang sama dengan MOS,
@@ -11,6 +12,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class HsseEquipment extends Model
 {
+    use SoftDeletes;
+
     protected $fillable = [
         'hsse_equipment_type_id',
         'area_id',

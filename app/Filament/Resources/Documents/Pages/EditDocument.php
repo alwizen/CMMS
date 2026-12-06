@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Documents\Pages;
 
 use App\Filament\Resources\Documents\DocumentResource;
+use App\Filament\Support\SoftDeleteActions;
 use App\Support\Documents\DocumentStorage;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -17,6 +18,7 @@ class EditDocument extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 

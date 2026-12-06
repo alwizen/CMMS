@@ -3,7 +3,9 @@
 namespace App\Filament\Resources\Areas\Tables;
 
 use App\Filament\Resources\Areas\AreaResource;
+use App\Filament\Support\SoftDeleteActions;
 use Filament\Actions\Action;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -44,6 +46,7 @@ class AreasTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('company_id')
                     ->label('Company')
                     ->relationship('company', 'name'),
@@ -51,11 +54,18 @@ class AreasTable
                     ->label('Status'),
             ])
             ->recordActions([
-                EditAction::make(),
-                Action::make('view_equipment')
-                    ->label('Lihat Equipment')
-                    ->icon('heroicon-m-wrench-screwdriver')
-                    ->url(fn ($record) => AreaResource::getUrl('equipment', ['record' => $record], shouldGuessMissingParameters: true)),
+                ActionGroup::make([
+                    EditAction::make(),
+                    Action::make('view_equipment')
+                        ->label('Lihat Equipment')
+                        ->icon('heroicon-m-wrench-screwdriver')
+                        ->url(fn ($record) => AreaResource::getUrl('equipment', ['record' => $record], shouldGuessMissingParameters: true)),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
     }
 }

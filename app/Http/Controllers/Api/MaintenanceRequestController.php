@@ -205,7 +205,7 @@ class MaintenanceRequestController extends Controller
             }
         }
 
-        $maintenanceRequest->delete();
+        $maintenanceRequest->forceDelete();
 
         return response()->json([
             'success' => true,

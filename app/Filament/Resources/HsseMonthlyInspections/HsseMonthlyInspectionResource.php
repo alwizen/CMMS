@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HsseMonthlyInspections;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HsseMonthlyInspections\Pages\ListHsseMonthlyInspections;
 use App\Filament\Resources\HsseMonthlyInspections\Pages\ViewHsseMonthlyInspection;
 use App\Filament\Resources\HsseMonthlyInspections\RelationManagers\ItemsRelationManager;
@@ -18,6 +20,9 @@ use UnitEnum;
 
 class HsseMonthlyInspectionResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HsseMonthlyInspection::class;
 
     protected static ?string $navigationLabel = 'Inspection Bulanan';

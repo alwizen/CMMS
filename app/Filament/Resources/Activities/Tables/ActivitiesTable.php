@@ -2,11 +2,9 @@
 
 namespace App\Filament\Resources\Activities\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\Activity;
 use Filament\Actions\ActionGroup;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -72,6 +70,7 @@ class ActivitiesTable
                     ->boolean(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('equipment_type_id')
                     ->label('Equipment Type')
                     ->relationship('equipmentType', 'name'),
@@ -90,13 +89,11 @@ class ActivitiesTable
             ->recordActions([
                 ActionGroup::make([
                     EditAction::make(),
-                    DeleteAction::make(),
-                ]),
+                    ...SoftDeleteActions::recordActions(),
+                ])->icon('heroicon-o-adjustments-horizontal'),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                ...SoftDeleteActions::toolbarActions(),
             ]);
     }
 }

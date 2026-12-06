@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HousekeepingTasks;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HousekeepingTasks\Pages\CreateHousekeepingTask;
 use App\Filament\Resources\HousekeepingTasks\Pages\EditHousekeepingTask;
 use App\Filament\Resources\HousekeepingTasks\Pages\ListHousekeepingTasks;
@@ -17,6 +19,9 @@ use UnitEnum;
 
 class HousekeepingTaskResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HousekeepingTask::class;
 
     protected static ?string $navigationLabel = 'Master Checklist';

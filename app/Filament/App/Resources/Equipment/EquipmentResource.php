@@ -6,6 +6,7 @@ use App\Filament\App\Resources\Equipment\Pages\ListEquipment;
 use App\Filament\App\Resources\Equipment\Pages\ViewEquipment;
 use App\Filament\App\Resources\Equipment\RelationManagers\MaintenanceHistoriesRelationManager;
 use App\Filament\App\Resources\Equipment\Tables\EquipmentTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\Equipment\Schemas\EquipmentInfolist;
 use App\Models\Equipment;
 use BackedEnum;
@@ -17,6 +18,8 @@ use UnitEnum;
 
 class EquipmentResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = Equipment::class;
 
     protected static ?string $navigationLabel = 'Equipment';

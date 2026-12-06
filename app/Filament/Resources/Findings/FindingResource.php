@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Findings;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\Findings\Pages\ListFindings;
 use App\Filament\Resources\Findings\Pages\ViewFinding;
 use App\Filament\Resources\Findings\Schemas\FindingInfolist;
@@ -16,6 +18,9 @@ use UnitEnum;
 
 class FindingResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = WorkOrderFinding::class;
 
     protected static ?string $navigationLabel = 'Temuan';

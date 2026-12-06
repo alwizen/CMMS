@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HousekeepingManpowers\Pages;
 
 use App\Filament\Resources\HousekeepingManpowers\HousekeepingManpowerResource;
+use App\Filament\Support\SoftDeleteActions;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
@@ -14,6 +15,7 @@ class EditHousekeepingManpower extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 

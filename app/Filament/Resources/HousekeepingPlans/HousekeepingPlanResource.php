@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HousekeepingPlans;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HousekeepingPlans\Pages\CreateHousekeepingPlan;
 use App\Filament\Resources\HousekeepingPlans\Pages\EditHousekeepingPlan;
 use App\Filament\Resources\HousekeepingPlans\Pages\ListHousekeepingPlans;
@@ -22,6 +24,9 @@ use UnitEnum;
 
 class HousekeepingPlanResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HousekeepingPlan::class;
 
     protected static ?string $navigationLabel = 'Plan Harian';

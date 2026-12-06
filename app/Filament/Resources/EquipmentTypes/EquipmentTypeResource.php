@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\EquipmentTypes;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\EquipmentTypes\Pages\CreateEquipmentType;
 use App\Filament\Resources\EquipmentTypes\Pages\EditEquipmentType;
 use App\Filament\Resources\EquipmentTypes\Pages\ListEquipmentTypes;
@@ -17,6 +19,9 @@ use UnitEnum;
 
 class EquipmentTypeResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = EquipmentType::class;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedCog6Tooth;

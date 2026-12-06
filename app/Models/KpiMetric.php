@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Support\Kpi\KpiRegistry;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class KpiMetric extends Model
 {
+    use SoftDeletes;
+
     /**
      * @var list<string>
      */

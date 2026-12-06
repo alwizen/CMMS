@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\DocumentNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 /**
  * Temuan dari hasil checklist work order.
@@ -14,6 +15,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class WorkOrderFinding extends Model
 {
+    use SoftDeletes;
+
     public const STATUSES = [
         'Open' => 'Open',
         'Requested' => 'Sudah Diajukan',

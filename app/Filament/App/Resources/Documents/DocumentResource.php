@@ -6,6 +6,7 @@ use App\Filament\App\Resources\Documents\Pages\ListDocuments;
 use App\Filament\App\Resources\Documents\Pages\ViewDocument;
 use App\Filament\App\Resources\Documents\Schemas\DocumentInfolist;
 use App\Filament\App\Resources\Documents\Tables\DocumentsTable;
+use App\Filament\Concerns\GloballySearchable;
 use App\Models\Document;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -20,6 +21,8 @@ use UnitEnum;
  */
 class DocumentResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = Document::class;
 
     protected static ?string $navigationLabel = 'Dokumen';

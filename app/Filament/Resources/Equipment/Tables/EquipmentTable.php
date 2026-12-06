@@ -3,8 +3,8 @@
 namespace App\Filament\Resources\Equipment\Tables;
 
 use App\Filament\Resources\Equipment\RelationManagers\MaintenanceHistoriesRelationManager;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use App\Filament\Support\SoftDeleteActions;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Support\Icons\Heroicon;
@@ -64,6 +64,7 @@ class EquipmentTable
                     }),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('area_id')
                     ->label('Area')
                     ->relationship('area', 'name'),
@@ -87,18 +88,20 @@ class EquipmentTable
                     ]),
             ])
             ->recordActions([
-                ViewAction::make(),
-                RelationManagerAction::make('lesson-relation-manager')
-                    ->label('View History')
-                    ->icon(Heroicon::OutlinedClock)
-                    ->compact()
-                    ->relationManager(MaintenanceHistoriesRelationManager::class),
-                EditAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    RelationManagerAction::make('lesson-relation-manager')
+                        ->label('View History')
+                        ->icon(Heroicon::OutlinedClock)
+                        ->compact()
+                        ->relationManager(MaintenanceHistoriesRelationManager::class),
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
             ])
-        ->toolbarActions([
-            BulkActionGroup::make([
-                DeleteBulkAction::make(),
-            ]),
-        ]);
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
+            ]);
     }
 }

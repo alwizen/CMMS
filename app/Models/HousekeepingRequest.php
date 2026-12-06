@@ -5,9 +5,12 @@ namespace App\Models;
 use App\Support\DocumentNumber;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 class HousekeepingRequest extends Model
 {
+    use SoftDeletes;
+
     public const STATUSES = [
         'Open' => 'Open',
         'Approved' => 'Approved',

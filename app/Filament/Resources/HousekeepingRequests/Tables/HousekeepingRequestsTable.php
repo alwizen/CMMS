@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\HousekeepingRequests\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\HousekeepingRequest;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -69,6 +71,7 @@ class HousekeepingRequestsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('housekeeping_area_id')
                     ->label('Area')
                     ->relationship('area', 'name'),
@@ -78,8 +81,15 @@ class HousekeepingRequestsTable
                     ->options(HousekeepingRequest::PRIORITIES),
             ])
             ->recordActions([
-                ViewAction::make(),
-                EditAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->defaultSort('request_date', 'desc');
     }

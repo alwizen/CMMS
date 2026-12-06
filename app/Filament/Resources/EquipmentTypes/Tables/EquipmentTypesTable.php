@@ -3,11 +3,13 @@
 namespace App\Filament\Resources\EquipmentTypes\Tables;
 
 use App\Filament\Resources\EquipmentTypes\RelationManagers\EquipmentRelationManager;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use App\Filament\Support\SoftDeleteActions;
+use App\Models\User;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
@@ -34,10 +36,11 @@ class EquipmentTypesTable
                     ->label('Name')
                     ->searchable()
                     ->sortable(),
-                TextColumn::make('fungsi')
+                SelectColumn::make('fungsi')
                     ->label('Fungsi')
-                    ->badge()
+                    ->options(User::FUNGSI)
                     ->placeholder('-')
+                    ->rules(['nullable', 'string'])
                     ->sortable()
                     ->toggleable(),
                 TextColumn::make('equipment_count')
@@ -50,22 +53,25 @@ class EquipmentTypesTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 TernaryFilter::make('status')
                     ->label('Status'),
             ])
             ->recordActions([
-                RelationManagerAction::make('equipment-relation-manager')
-                    ->label('List Equipment')
-                    ->icon(Heroicon::OutlinedListBullet)
-                    ->compact()
-                    ->modalWidth('7xl')
-                    ->relationManager(EquipmentRelationManager::class),
-                EditAction::make(),
+                ActionGroup::make([
+                    RelationManagerAction::make('equipment-relation-manager')
+                        ->label('List Equipment')
+                        ->icon(Heroicon::OutlinedListBullet)
+                        ->compact()
+                        ->modalWidth('7xl')
+                        ->relationManager(EquipmentRelationManager::class),
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                ...SoftDeleteActions::toolbarActions(),
             ]);
     }
 }

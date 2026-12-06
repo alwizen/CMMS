@@ -2,10 +2,10 @@
 
 namespace App\Filament\Resources\MaintenanceHistories\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\Area;
 use App\Support\Downtime;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
@@ -63,6 +63,7 @@ class MaintenanceHistoriesTable
                         : null),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('area_id')
                     ->label('Area')
                     ->options(fn (): array => Area::query()
@@ -95,13 +96,15 @@ class MaintenanceHistoriesTable
                     ]),
             ])
             ->recordActions([
-                ViewAction::make(),
-                // EditAction::make(),
+                ActionGroup::make([
+                    ViewAction::make(),
+                    // EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ]);
-        // ->toolbarActions([
-        //     BulkActionGroup::make([
-        //         DeleteBulkAction::make(),
-        //     ]),
-        // ]);
     }
 }

@@ -2,13 +2,16 @@
 
 namespace App\Filament\Resources\HsseEquipmentTypes\Tables;
 
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use App\Filament\Resources\HsseEquipmentTypes\RelationManagers\HsseEquipmentRelationManager;
+use App\Filament\Support\SoftDeleteActions;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
+use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\TernaryFilter;
 use Filament\Tables\Table;
+use Guava\FilamentModalRelationManagers\Actions\RelationManagerAction;
 
 class HsseEquipmentTypesTable
 {
@@ -39,15 +42,24 @@ class HsseEquipmentTypesTable
                     ->boolean(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 TernaryFilter::make('is_active')->label('Status Aktif'),
             ])
             ->recordActions([
-                EditAction::make(),
+                ActionGroup::make([
+                    RelationManagerAction::make('equipment-relation-manager')
+                        ->label('Lihat Equipment')
+                        ->icon(Heroicon::OutlinedListBullet)
+                        ->compact()
+                        ->modalWidth('7xl')
+                        ->relationManager(HsseEquipmentRelationManager::class),
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->emptyStateHeading('Belum ada tipe equipment HSSE')
             ->emptyStateDescription('Tambahkan tipe equipment HSSE (HIDRANT, VALVE, APAR, dll) beserta item checklist-nya.');

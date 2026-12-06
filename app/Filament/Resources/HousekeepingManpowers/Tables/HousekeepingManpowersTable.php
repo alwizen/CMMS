@@ -2,7 +2,8 @@
 
 namespace App\Filament\Resources\HousekeepingManpowers\Tables;
 
-use Filament\Actions\DeleteAction;
+use App\Filament\Support\SoftDeleteActions;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -41,6 +42,7 @@ class HousekeepingManpowersTable
                     ->boolean(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('housekeeping_area_id')
                     ->label('Area')
                     ->relationship('area', 'name'),
@@ -48,14 +50,15 @@ class HousekeepingManpowersTable
                     ->label('Status'),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
             ])
-            // ->toolbarActions([
-            //     BulkActionGroup::make([
-            //         DeleteBulkAction::make(),
-            //     ]),
-            // ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
+            ])
             ->defaultSort('name');
     }
 }

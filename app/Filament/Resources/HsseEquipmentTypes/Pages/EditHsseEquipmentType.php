@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\HsseEquipmentTypes\Pages;
 
 use App\Filament\Resources\HsseEquipmentTypes\HsseEquipmentTypeResource;
+use App\Filament\Support\SoftDeleteActions;
 use App\Support\Code;
 use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
@@ -15,6 +16,7 @@ class EditHsseEquipmentType extends EditRecord
     {
         return [
             DeleteAction::make(),
+            ...SoftDeleteActions::restoreActions(),
         ];
     }
 

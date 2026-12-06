@@ -12,12 +12,15 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Notification;
 
 #[ObservedBy([HousekeepingPlanObserver::class])]
 class HousekeepingPlan extends Model
 {
+    use SoftDeletes;
+
     public const STATUSES = [
         'Draft' => 'Draft',
         'In Progress' => 'In Progress',

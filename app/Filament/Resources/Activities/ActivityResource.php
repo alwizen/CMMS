@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Activities;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\Activities\Pages\CreateActivity;
 use App\Filament\Resources\Activities\Pages\EditActivity;
 use App\Filament\Resources\Activities\Pages\ListActivities;
@@ -17,6 +19,9 @@ use UnitEnum;
 
 class ActivityResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = Activity::class;
 
     protected static ?string $navigationLabel = 'Maintenance Checklist';

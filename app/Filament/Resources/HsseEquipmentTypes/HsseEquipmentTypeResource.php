@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HsseEquipmentTypes;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HsseEquipmentTypes\Pages\CreateHsseEquipmentType;
 use App\Filament\Resources\HsseEquipmentTypes\Pages\EditHsseEquipmentType;
 use App\Filament\Resources\HsseEquipmentTypes\Pages\ListHsseEquipmentTypes;
@@ -18,6 +20,9 @@ use UnitEnum;
 
 class HsseEquipmentTypeResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HsseEquipmentType::class;
 
     protected static ?string $navigationLabel = 'Tipe Equipment HSSE';

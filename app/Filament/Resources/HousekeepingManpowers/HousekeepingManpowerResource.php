@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HousekeepingManpowers;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HousekeepingManpowers\Pages\CreateHousekeepingManpower;
 use App\Filament\Resources\HousekeepingManpowers\Pages\EditHousekeepingManpower;
 use App\Filament\Resources\HousekeepingManpowers\Pages\ListHousekeepingManpowers;
@@ -17,6 +19,9 @@ use UnitEnum;
 
 class HousekeepingManpowerResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HousekeepingManpower::class;
 
     protected static ?string $navigationLabel = 'Manpower';

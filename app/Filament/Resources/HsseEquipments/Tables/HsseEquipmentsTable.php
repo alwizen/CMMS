@@ -2,12 +2,13 @@
 
 namespace App\Filament\Resources\HsseEquipments\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\HsseEquipmentType;
 use App\Models\Regu;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\SelectColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Filters\TernaryFilter;
@@ -35,10 +36,11 @@ class HsseEquipmentsTable
                     ->placeholder('-')
                     ->sortable()
                     ->toggleable(),
-                TextColumn::make('regu.name')
+                SelectColumn::make('regu_id')
                     ->label('Regu')
-                    ->badge()
+                    ->options(fn (): array => Regu::options())
                     ->placeholder('-')
+                    ->rules(['nullable', 'integer', 'exists:regus,id'])
                     ->sortable(),
                 TextColumn::make('description')
                     ->label('Deskripsi')
@@ -49,6 +51,7 @@ class HsseEquipmentsTable
                     ->boolean(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('hsse_equipment_type_id')
                     ->label('Tipe')
                     ->options(fn (): array => HsseEquipmentType::orderBy('sort_order')->pluck('name', 'id')->all())
@@ -63,12 +66,14 @@ class HsseEquipmentsTable
                 TernaryFilter::make('is_active')->label('Status Aktif'),
             ])
             ->recordActions([
-                EditAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->emptyStateHeading('Belum ada equipment HSSE')
             ->emptyStateDescription('Tambahkan equipment HSSE beserta tipe dan regu penanggung jawabnya.');

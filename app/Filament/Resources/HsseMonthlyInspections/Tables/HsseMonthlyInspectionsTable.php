@@ -2,12 +2,14 @@
 
 namespace App\Filament\Resources\HsseMonthlyInspections\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\HsseMonthlyInspection;
-use Filament\Actions\DeleteAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\ViewAction;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Support\Carbon;
 
 class HsseMonthlyInspectionsTable
 {
@@ -23,7 +25,7 @@ class HsseMonthlyInspectionsTable
                     ->sortable(),
                 TextColumn::make('period')
                     ->label('Periode')
-                    ->formatStateUsing(fn (string $state): string => \Illuminate\Support\Carbon::createFromFormat('Y-m', $state)->translatedFormat('F Y'))
+                    ->formatStateUsing(fn (string $state): string => Carbon::createFromFormat('Y-m', $state)->translatedFormat('F Y'))
                     ->sortable(),
                 TextColumn::make('progress')
                     ->label('Progres')
@@ -59,6 +61,7 @@ class HsseMonthlyInspectionsTable
                     ->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('approval_status')
                     ->label('Review SPV HSSE')
                     ->options(HsseMonthlyInspection::APPROVAL_STATUSES),
@@ -67,8 +70,14 @@ class HsseMonthlyInspectionsTable
                     ->options(HsseMonthlyInspection::FINAL_APPROVAL_STATUSES),
             ])
             ->recordActions([
-                ViewAction::make(),
-                DeleteAction::make()
+                ActionGroup::make([
+                    ViewAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->emptyStateHeading('Belum ada inspection bulanan')
             ->emptyStateDescription('Gunakan tombol "Generate Inspection" untuk membuat inspection periode berjalan.');

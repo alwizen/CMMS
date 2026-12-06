@@ -2,10 +2,9 @@
 
 namespace App\Filament\Resources\HousekeepingTasks\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
 use App\Models\HousekeepingArea;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -51,6 +50,7 @@ class HousekeepingTasksTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('area_id')
                     ->label('Area')
                     ->options(fn (): array => HousekeepingArea::query()
@@ -72,13 +72,14 @@ class HousekeepingTasksTable
                     ->label('Status'),
             ])
             ->recordActions([
-                EditAction::make(),
-                DeleteAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
             ])
             ->toolbarActions([
-                BulkActionGroup::make([
-                    DeleteBulkAction::make(),
-                ]),
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->defaultSort('name');
     }

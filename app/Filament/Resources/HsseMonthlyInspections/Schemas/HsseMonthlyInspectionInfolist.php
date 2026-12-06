@@ -6,6 +6,7 @@ use App\Models\HsseMonthlyInspection;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
+use Illuminate\Support\Carbon;
 
 class HsseMonthlyInspectionInfolist
 {
@@ -22,7 +23,7 @@ class HsseMonthlyInspectionInfolist
                             ->copyable(),
                         TextEntry::make('period')
                             ->label('Periode')
-                            ->formatStateUsing(fn (string $state): string => \Illuminate\Support\Carbon::createFromFormat('Y-m', $state)->translatedFormat('F Y')),
+                            ->formatStateUsing(fn (string $state): string => Carbon::createFromFormat('Y-m', $state)->translatedFormat('F Y')),
                         TextEntry::make('progress')
                             ->label('Progres Pengisian')
                             ->state(fn (HsseMonthlyInspection $record): string => $record->filledItemsCount().' / '.$record->totalItemsCount().' item')

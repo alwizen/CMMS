@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HousekeepingAreas\Tables;
 
+use App\Filament\Support\SoftDeleteActions;
+use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -52,6 +54,7 @@ class HousekeepingAreasTable
                     ->sortable(),
             ])
             ->filters([
+                SoftDeleteActions::trashedFilter(),
                 SelectFilter::make('company_id')
                     ->label('Company')
                     ->relationship('company', 'name'),
@@ -59,7 +62,14 @@ class HousekeepingAreasTable
                     ->label('Status'),
             ])
             ->recordActions([
-                EditAction::make(),
+                ActionGroup::make([
+                    EditAction::make(),
+                    ...SoftDeleteActions::recordActions(),
+                ])
+                    ->icon('heroicon-o-adjustments-horizontal'),
+            ])
+            ->toolbarActions([
+                ...SoftDeleteActions::toolbarActions(),
             ])
             ->defaultSort('name');
     }

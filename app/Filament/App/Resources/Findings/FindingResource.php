@@ -4,6 +4,7 @@ namespace App\Filament\App\Resources\Findings;
 
 use App\Filament\App\Resources\Findings\Pages\ListFindings;
 use App\Filament\App\Resources\Findings\Pages\ViewFinding;
+use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Resources\Findings\Schemas\FindingInfolist;
 use App\Filament\Resources\Findings\Tables\FindingsTable;
 use App\Models\WorkOrderFinding;
@@ -18,6 +19,8 @@ use UnitEnum;
 
 class FindingResource extends Resource
 {
+    use GloballySearchable;
+
     protected static ?string $model = WorkOrderFinding::class;
 
     protected static ?string $navigationLabel = 'Temuan';

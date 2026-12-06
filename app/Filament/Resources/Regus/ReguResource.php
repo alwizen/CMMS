@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\Regus;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\Regus\Pages\CreateRegu;
 use App\Filament\Resources\Regus\Pages\EditRegu;
 use App\Filament\Resources\Regus\Pages\ListRegus;
@@ -18,9 +20,12 @@ use UnitEnum;
 
 class ReguResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = Regu::class;
 
-    protected static ?string $navigationLabel = 'Regu';
+    protected static ?string $navigationLabel = 'Regu HSSE';
 
     protected static ?string $modelLabel = 'Regu';
 

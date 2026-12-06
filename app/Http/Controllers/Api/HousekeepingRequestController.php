@@ -206,7 +206,7 @@ class HousekeepingRequestController extends Controller
             Storage::disk(Media::disk())->delete($photo);
         }
 
-        $housekeepingRequest->delete();
+        $housekeepingRequest->forceDelete();
 
         return response()->json([
             'success' => true,

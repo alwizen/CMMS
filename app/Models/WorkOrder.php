@@ -8,10 +8,13 @@ use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\SoftDeletes;
 
 #[ObservedBy([WorkOrderObserver::class])]
 class WorkOrder extends Model
 {
+    use SoftDeletes;
+
     public const STATUSES = [
         'Pending' => 'Pending',
         'In Progress' => 'In Progress',

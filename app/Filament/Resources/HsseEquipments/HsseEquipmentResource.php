@@ -2,6 +2,8 @@
 
 namespace App\Filament\Resources\HsseEquipments;
 
+use App\Filament\Concerns\GloballySearchable;
+use App\Filament\Concerns\SoftDeletableResource;
 use App\Filament\Resources\HsseEquipments\Pages\CreateHsseEquipment;
 use App\Filament\Resources\HsseEquipments\Pages\EditHsseEquipment;
 use App\Filament\Resources\HsseEquipments\Pages\ListHsseEquipments;
@@ -17,7 +19,12 @@ use UnitEnum;
 
 class HsseEquipmentResource extends Resource
 {
+    use GloballySearchable;
+    use SoftDeletableResource;
+
     protected static ?string $model = HsseEquipment::class;
+
+    protected static ?string $slug = 'hsse-equipments';
 
     protected static ?string $navigationLabel = 'Equipment HSSE';
 
