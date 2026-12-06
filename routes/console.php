@@ -26,17 +26,3 @@ Schedule::command('hsse:generate-monthly')
 Schedule::command('work-orders:notify-overdue')
     ->dailyAt('08:00')
     ->withoutOverlapping();
-
-// Backup harian DB + file ke disk BACKUP_DISK, bersihkan retensi, lalu cek
-// kesehatan backup. Notifikasi sukses/gagal dikirim ke BACKUP_NOTIFICATION_EMAIL.
-Schedule::command('backup:clean')
-    ->dailyAt('01:30')
-    ->withoutOverlapping();
-
-Schedule::command('backup:run')
-    ->dailyAt('01:45')
-    ->withoutOverlapping();
-
-Schedule::command('backup:monitor')
-    ->dailyAt('02:00')
-    ->withoutOverlapping();

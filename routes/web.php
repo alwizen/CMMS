@@ -18,7 +18,7 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Health check untuk uptime monitor (DB, queue, storage, backup disk).
+// Health check untuk uptime monitor (DB, queue, storage).
 Route::get('/health', HealthController::class)->name('health');
 
 Route::get('/login', [LoginController::class, 'show'])->name('login');

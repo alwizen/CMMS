@@ -40,8 +40,7 @@ class HealthController extends Controller
         }
 
         $checks['storage'] = $this->diskWritable(config('filesystems.default'));
-        $checks['backup_storage'] = $this->diskWritable(config('backup.destination.disks.0', 'local'));
-        $healthy = $healthy && $checks['storage'] && $checks['backup_storage'];
+        $healthy = $healthy && $checks['storage'];
 
         return response()->json([
             'status' => $healthy ? 'ok' : 'degraded',

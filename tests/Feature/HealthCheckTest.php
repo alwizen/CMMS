@@ -17,7 +17,6 @@ class HealthCheckTest extends TestCase
             ->assertJsonPath('status', 'ok')
             ->assertJsonPath('checks.database', true)
             ->assertJsonPath('checks.queue', true)
-            ->assertJsonPath('checks.storage', true)
-            ->assertJsonPath('checks.backup_storage', true);
+            ->assertJsonPath('checks.storage', true);
     }
 }
