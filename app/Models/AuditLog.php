@@ -61,7 +61,9 @@ class AuditLog extends Model
     {
         $rows = [];
 
-        foreach ($this->changed_fields ?? [] as $field) {
+        $ignored = ['id', 'created_at', 'updated_at', 'deleted_at'];
+
+        foreach (array_diff($this->changed_fields ?? [], $ignored) as $field) {
             $rows[] = [
                 'field' => (string) $field,
                 'old' => $this->formatValue($this->old_values[$field] ?? null),
