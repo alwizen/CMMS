@@ -7,6 +7,7 @@ use App\Http\Controllers\Auth\ResetPasswordController;
 use App\Http\Controllers\DailyReportPdfController;
 use App\Http\Controllers\DocumentUploadUrlController;
 use App\Http\Controllers\FieldDailyReportPdfController;
+use App\Http\Controllers\HealthController;
 use App\Http\Controllers\HousekeepingPlanReportPdfController;
 use App\Http\Controllers\HsseMonthlyReportPdfController;
 use App\Http\Controllers\MaintenanceHistoryPdfController;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+// Health check untuk uptime monitor (DB, queue, storage, backup disk).
+Route::get('/health', HealthController::class)->name('health');
 
 Route::get('/login', [LoginController::class, 'show'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])

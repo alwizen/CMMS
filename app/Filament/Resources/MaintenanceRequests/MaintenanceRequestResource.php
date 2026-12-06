@@ -11,6 +11,7 @@ use App\Filament\Resources\MaintenanceRequests\Pages\ViewMaintenanceRequests;
 use App\Filament\Resources\MaintenanceRequests\Schemas\MaintenanceRequestForm;
 use App\Filament\Resources\MaintenanceRequests\Schemas\MaintenanceRequestInfolist;
 use App\Filament\Resources\MaintenanceRequests\Tables\MaintenanceRequestsTable;
+use App\Filament\Resources\RelationManagers\ActivityHistoryRelationManager;
 use App\Models\MaintenanceRequest;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -51,7 +52,9 @@ class MaintenanceRequestResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            ActivityHistoryRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

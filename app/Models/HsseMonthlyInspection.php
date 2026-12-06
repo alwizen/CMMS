@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Support\DocumentNumber;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
@@ -19,6 +20,7 @@ use Illuminate\Support\Carbon;
  */
 class HsseMonthlyInspection extends Model
 {
+    use LogsActivity;
     use SoftDeletes;
 
     public const STATUSES = [

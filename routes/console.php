@@ -20,3 +20,23 @@ Schedule::command('work-orders:generate-scheduled')
 Schedule::command('hsse:generate-monthly')
     ->dailyAt('00:10')
     ->withoutOverlapping();
+
+// Pengingat WO overdue: koordinator/pool fungsi tiap hari, eskalasi ke
+// SPV MOS setelah beberapa hari (konfigurasi di config/maintenance.php).
+Schedule::command('work-orders:notify-overdue')
+    ->dailyAt('08:00')
+    ->withoutOverlapping();
+
+// Backup harian DB + file ke disk BACKUP_DISK, bersihkan retensi, lalu cek
+// kesehatan backup. Notifikasi sukses/gagal dikirim ke BACKUP_NOTIFICATION_EMAIL.
+Schedule::command('backup:clean')
+    ->dailyAt('01:30')
+    ->withoutOverlapping();
+
+Schedule::command('backup:run')
+    ->dailyAt('01:45')
+    ->withoutOverlapping();
+
+Schedule::command('backup:monitor')
+    ->dailyAt('02:00')
+    ->withoutOverlapping();

@@ -13,6 +13,7 @@ use App\Filament\Resources\HousekeepingPlans\RelationManagers\TasksRelationManag
 use App\Filament\Resources\HousekeepingPlans\Schemas\HousekeepingPlanForm;
 use App\Filament\Resources\HousekeepingPlans\Schemas\HousekeepingPlanInfolist;
 use App\Filament\Resources\HousekeepingPlans\Tables\HousekeepingPlansTable;
+use App\Filament\Resources\RelationManagers\ActivityHistoryRelationManager;
 use App\Models\HousekeepingPlan;
 use App\Support\HousekeepingRole;
 use BackedEnum;
@@ -72,6 +73,7 @@ class HousekeepingPlanResource extends Resource
         return [
             TasksRelationManager::class,
             ManpowersRelationManager::class,
+            ActivityHistoryRelationManager::class,
         ];
     }
 
