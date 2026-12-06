@@ -70,7 +70,7 @@ class ActivityHistoryRelationManager extends RelationManager
                     ->icon('heroicon-o-eye')
                     ->color('gray')
                     ->modalHeading('Detail Perubahan')
-                    ->modalWidth(Width::Large)
+                    ->modalWidth(Width::SevenExtraLarge)
                     ->modalSubmitAction(false)
                     ->modalCancelActionLabel('Tutup')
                     ->schema(function (AuditLog $record): array {
