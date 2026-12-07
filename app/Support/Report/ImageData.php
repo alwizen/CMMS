@@ -3,6 +3,8 @@
 namespace App\Support\Report;
 
 use App\Support\Media;
+use Carbon\CarbonInterface;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Storage;
 use Throwable;
 
@@ -98,18 +100,109 @@ class ImageData
                 return null;
             }
 
-            $thumbnail = static::squareThumbnail($contents, $size);
+            $thumbnail = static::thumbnailBytes($path, $size, $disk);
 
             if ($thumbnail === null) {
-                // Fallback: kirim gambar apa adanya bila GD tidak bisa memproses.
+                return null;
+            }
+
+            // Bila GD gagal membuat thumbnail, thumbnailBytes mengembalikan
+            // byte asli; deteksi lewat mime agar data URI tetap benar.
+            if (static::squareThumbnail($contents, $size) === null) {
                 $mime = $storage->mimeType($path) ?: 'image/jpeg';
 
-                return 'data:'.$mime.';base64,'.base64_encode($contents);
+                return 'data:'.$mime.';base64,'.base64_encode($thumbnail);
             }
 
             return 'data:image/jpeg;base64,'.base64_encode($thumbnail);
         } catch (Throwable) {
             return null;
+        }
+    }
+
+    /**
+     * Byte asli file gambar (tanpa crop/resize), dipakai renderer foto grid
+     * resolusi penuh.
+     */
+    public static function bytes(?string $path, ?string $disk = null): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        $disk ??= Media::disk();
+
+        try {
+            $storage = Storage::disk($disk);
+
+            if (! $storage->exists($path)) {
+                return null;
+            }
+
+            $contents = $storage->get($path);
+
+            return blank($contents) ? null : $contents;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Thumbnail persegi sebagai byte JPEG mentah (tanpa data URI), dipakai
+     * oleh renderer gambar grid. Bila GD tidak tersedia, kembalikan byte asli.
+     */
+    public static function thumbnailBytes(?string $path, int $size = 160, ?string $disk = null): ?string
+    {
+        if (blank($path)) {
+            return null;
+        }
+
+        $disk ??= Media::disk();
+
+        try {
+            $storage = Storage::disk($disk);
+
+            if (! $storage->exists($path)) {
+                return null;
+            }
+
+            $contents = $storage->get($path);
+
+            if (blank($contents)) {
+                return null;
+            }
+
+            return static::squareThumbnail($contents, $size) ?? $contents;
+        } catch (Throwable) {
+            return null;
+        }
+    }
+
+    /**
+     * Waktu file foto diunggah/diambil berdasarkan mtime di storage.
+     * Fallback ke tanggal yang diberikan bila tidak tersedia (file hilang,
+     * storage tidak mendukung mtime, dsb).
+     */
+    public static function modifiedAt(?string $path, ?string $disk = null, ?CarbonInterface $fallback = null): ?CarbonInterface
+    {
+        if (blank($path)) {
+            return $fallback;
+        }
+
+        $disk ??= Media::disk();
+
+        try {
+            $storage = Storage::disk($disk);
+
+            if (! $storage->exists($path)) {
+                return $fallback;
+            }
+
+            $timestamp = $storage->lastModified($path);
+
+            return $timestamp ? Carbon::createFromTimestamp($timestamp) : $fallback;
+        } catch (Throwable) {
+            return $fallback;
         }
     }
 

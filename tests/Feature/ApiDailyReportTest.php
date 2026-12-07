@@ -4,10 +4,12 @@ namespace Tests\Feature;
 
 use App\Models\Company;
 use App\Models\HousekeepingArea;
+use App\Models\HousekeepingFacility;
 use App\Models\HousekeepingPlan;
 use App\Models\HousekeepingPlanTask;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
@@ -324,5 +326,93 @@ class ApiDailyReportTest extends TestCase
                 ->assertOk()
                 ->assertHeader('content-type', 'application/pdf');
         }
+    }
+
+    /**
+     * Pasang foto before pada task pertama plan + fasilitas, lalu setujui plan.
+     */
+    protected function attachPhotosToTask(string $facilityName = 'Lobby'): HousekeepingPlanTask
+    {
+        $facility = HousekeepingFacility::create([
+            'housekeeping_area_id' => $this->area->id,
+            'code' => strtolower(str_replace(' ', '-', $facilityName)),
+            'name' => $facilityName,
+            'is_active' => true,
+        ]);
+
+        $image = imagecreatetruecolor(320, 240);
+        imagefilledrectangle($image, 0, 0, 320, 240, imagecolorallocate($image, 10, 100, 50));
+        ob_start();
+        imagejpeg($image);
+        $bytes = ob_get_clean();
+        imagedestroy($image);
+
+        $path = 'housekeeping/plan-tasks/before/photo-grid-'.uniqid().'.jpg';
+        Storage::disk('public')->put($path, $bytes);
+
+        $task = $this->plan->tasks()->first();
+        $task->update([
+            'housekeeping_facility_id' => $facility->id,
+            'photo_before' => [$path],
+        ]);
+
+        // Mengubah task membatalkan approval; setujui ulang.
+        HousekeepingPlan::query()->update([
+            'approval_status' => HousekeepingPlan::APPROVAL_APPROVED,
+            'approved_at' => now(),
+        ]);
+
+        return $task;
+    }
+
+    public function test_petugas_can_download_facility_photo_grid(): void
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped('Ekstensi GD tidak tersedia.');
+        }
+
+        $task = $this->attachPhotosToTask('Lobby');
+
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
+
+        $response = $this->get(
+            '/api/housekeeping-plans/'.$this->plan->id.'/photos/grid?task_ids[]='.$task->id.'&label=Lobby'
+        );
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'image/jpeg');
+        $this->assertStringContainsString('attachment; filename="foto-grid-', (string) $response->headers->get('content-disposition'));
+        $this->assertSame("\xFF\xD8\xFF", substr($response->getContent(), 0, 3));
+    }
+
+    public function test_photo_grid_can_include_all_plan_tasks(): void
+    {
+        if (! function_exists('imagecreatetruecolor')) {
+            $this->markTestSkipped('Ekstensi GD tidak tersedia.');
+        }
+
+        $this->attachPhotosToTask('Lobby');
+
+        Sanctum::actingAs($this->petugasAssignedToPlan(), ['*']);
+
+        $response = $this->get('/api/housekeeping-plans/'.$this->plan->id.'/photos/grid');
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'image/jpeg');
+        $this->assertSame("\xFF\xD8\xFF", substr($response->getContent(), 0, 3));
+    }
+
+    public function test_photo_grid_forbidden_for_unassigned_user(): void
+    {
+        Sanctum::actingAs($this->makeUser('patra-jasa'), ['*']);
+
+        $this->getJson('/api/housekeeping-plans/'.$this->plan->id.'/photos/grid')->assertForbidden();
+    }
+
+    public function test_photo_grid_forbidden_for_other_roles(): void
+    {
+        Sanctum::actingAs($this->makeUser('mos'), ['*']);
+
+        $this->getJson('/api/housekeeping-plans/'.$this->plan->id.'/photos/grid')->assertForbidden();
     }
 }
