@@ -18,7 +18,7 @@ class AuditLogRelationManagerTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_detail_modal_shows_diff_on_filament_table(): void
+    public function test_history_table_shows_before_after_and_ip_without_detail_action(): void
     {
         Gate::before(fn () => true);
 
@@ -43,12 +43,11 @@ class AuditLogRelationManagerTest extends TestCase
             'pageClass' => ViewEquipment::class,
         ])
             ->assertOk()
-            ->mountTableAction('detail', $log)
-            ->assertMountedActionModalSee('Detail Perubahan')
-            ->assertMountedActionModalSee('fi-ta-table')
-            ->assertMountedActionModalSee('Sebelum')
-            ->assertMountedActionModalSee('Sesudah')
-            ->assertMountedActionModalSee('P-101')
-            ->assertMountedActionModalSee('P-202');
+            ->assertTableColumnExists('old_values')
+            ->assertTableColumnExists('new_values')
+            ->assertTableColumnExists('ip_address')
+            ->assertTableColumnStateSet('old_values', ['P-101'], record: $log)
+            ->assertTableColumnStateSet('new_values', ['P-202'], record: $log)
+            ->assertTableActionDoesNotExist('detail', record: $log);
     }
 }
