@@ -17,6 +17,10 @@ class Document extends Model
 
     public const TYPES = [
         'certification' => 'Certification',
+        'data_sheet' => 'Data Sheet',
+        'calculation' => 'Calculation',
+        'catalogue' => 'Catalogue',
+        'report' => 'Report',
         'pnid' => 'P&ID',
         'user_manual' => 'User Manual',
         'drawing' => 'Drawing',
