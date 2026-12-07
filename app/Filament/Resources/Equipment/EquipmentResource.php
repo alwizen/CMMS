@@ -12,6 +12,7 @@ use App\Filament\Resources\Equipment\RelationManagers\MaintenanceHistoriesRelati
 use App\Filament\Resources\Equipment\Schemas\EquipmentForm;
 use App\Filament\Resources\Equipment\Schemas\EquipmentInfolist;
 use App\Filament\Resources\Equipment\Tables\EquipmentTable;
+use App\Filament\Resources\RelationManagers\ActivityHistoryRelationManager;
 use App\Models\Equipment;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -52,6 +53,7 @@ class EquipmentResource extends Resource
     {
         return [
             MaintenanceHistoriesRelationManager::class,
+            ActivityHistoryRelationManager::class,
         ];
     }
 

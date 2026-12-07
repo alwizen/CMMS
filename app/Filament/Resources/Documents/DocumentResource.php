@@ -9,6 +9,7 @@ use App\Filament\Resources\Documents\Pages\EditDocument;
 use App\Filament\Resources\Documents\Pages\ListDocuments;
 use App\Filament\Resources\Documents\Schemas\DocumentForm;
 use App\Filament\Resources\Documents\Tables\DocumentsTable;
+use App\Filament\Resources\RelationManagers\ActivityHistoryRelationManager;
 use App\Models\Document;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -44,7 +45,9 @@ class DocumentResource extends Resource
 
     public static function getRelations(): array
     {
-        return [];
+        return [
+            ActivityHistoryRelationManager::class,
+        ];
     }
 
     public static function getPages(): array

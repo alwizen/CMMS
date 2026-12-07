@@ -9,6 +9,7 @@ use App\Filament\Resources\HsseMonthlyInspections\Pages\ViewHsseMonthlyInspectio
 use App\Filament\Resources\HsseMonthlyInspections\RelationManagers\ItemsRelationManager;
 use App\Filament\Resources\HsseMonthlyInspections\Schemas\HsseMonthlyInspectionInfolist;
 use App\Filament\Resources\HsseMonthlyInspections\Tables\HsseMonthlyInspectionsTable;
+use App\Filament\Resources\RelationManagers\ActivityHistoryRelationManager;
 use App\Models\HsseMonthlyInspection;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -60,6 +61,7 @@ class HsseMonthlyInspectionResource extends Resource
     {
         return [
             ItemsRelationManager::class,
+            ActivityHistoryRelationManager::class,
         ];
     }
 

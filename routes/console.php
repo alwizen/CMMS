@@ -20,3 +20,9 @@ Schedule::command('work-orders:generate-scheduled')
 Schedule::command('hsse:generate-monthly')
     ->dailyAt('00:10')
     ->withoutOverlapping();
+
+// Pengingat WO overdue: koordinator/pool fungsi tiap hari, eskalasi ke
+// SPV MOS setelah beberapa hari (konfigurasi di config/maintenance.php).
+Schedule::command('work-orders:notify-overdue')
+    ->dailyAt('08:00')
+    ->withoutOverlapping();

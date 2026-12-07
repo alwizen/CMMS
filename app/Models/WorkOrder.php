@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Observers\WorkOrderObserver;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 #[ObservedBy([WorkOrderObserver::class])]
 class WorkOrder extends Model
 {
+    use LogsActivity;
     use SoftDeletes;
 
     public const STATUSES = [

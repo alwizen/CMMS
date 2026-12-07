@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Observers\MaintenanceRequestObserver;
 use App\Support\DocumentNumber;
 use Carbon\CarbonInterface;
@@ -15,6 +16,7 @@ use Illuminate\Support\Carbon;
 #[ObservedBy([MaintenanceRequestObserver::class])]
 class MaintenanceRequest extends Model
 {
+    use LogsActivity;
     use SoftDeletes;
 
     public const STATUSES = [

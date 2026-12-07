@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Support\DocumentNumber;
 use App\Support\Documents\DocumentStorage;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,10 +12,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 
 class Document extends Model
 {
+    use LogsActivity;
     use SoftDeletes;
 
     public const TYPES = [
         'certification' => 'Certification',
+        'data_sheet' => 'Data Sheet',
+        'calculation' => 'Calculation',
+        'catalogue' => 'Catalogue',
+        'report' => 'Report',
         'pnid' => 'P&ID',
         'user_manual' => 'User Manual',
         'drawing' => 'Drawing',

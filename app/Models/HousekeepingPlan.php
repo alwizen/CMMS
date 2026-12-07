@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Models\Concerns\LogsActivity;
 use App\Notifications\HousekeepingPlanAssignedNotification;
 use App\Notifications\HousekeepingPlanPendingNotification;
 use App\Observers\HousekeepingPlanObserver;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Notification;
 #[ObservedBy([HousekeepingPlanObserver::class])]
 class HousekeepingPlan extends Model
 {
+    use LogsActivity;
     use SoftDeletes;
 
     public const STATUSES = [

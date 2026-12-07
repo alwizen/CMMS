@@ -20,7 +20,8 @@
         "laravel/tinker": "^3.0",
         "league/flysystem-aws-s3-v3": "^3.0",
         "noreviq/filament-theme": "^1.0",
-        "saade/filament-fullcalendar": "^4.0@beta"
+        "saade/filament-fullcalendar": "^4.0@beta",
+        "sentry/sentry-laravel": "^4.31"
     },
     "require-dev": {
         "doctrine/dbal": "^4.4",

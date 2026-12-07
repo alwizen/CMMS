@@ -146,6 +146,7 @@ class Dashboard extends BaseDashboard
                 ->label('Generate Work Order')
                 ->icon(Heroicon::OutlinedBolt)
                 ->color('primary')
+                ->modalWidth('7xl')
                 ->modalHeading('Generate Work Order')
                 ->modalDescription('Membuat Work Order langsung (status Pending). Pilih Fungsi lalu Equipment Type yang punya checklist sesuai interval. Equipment lain dilewati.')
                 ->schema([
@@ -207,7 +208,7 @@ class Dashboard extends BaseDashboard
                         ->columns(2)
                         ->schema([
                             Forms\Components\Select::make('interval')
-                                ->label('Interval')
+                                ->label('Tipe Interval Checklist')
                                 ->options(fn (Get $get): array => $this->intervalOptions($get('equipment_ids')))
                                 ->required()
                                 ->live()

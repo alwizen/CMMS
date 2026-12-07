@@ -4,6 +4,7 @@ namespace App\Filament\Resources\WorkOrders;
 
 use App\Filament\Concerns\GloballySearchable;
 use App\Filament\Concerns\SoftDeletableResource;
+use App\Filament\Resources\RelationManagers\ActivityHistoryRelationManager;
 use App\Filament\Resources\WorkOrders\Pages\CreateWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\EditWorkOrder;
 use App\Filament\Resources\WorkOrders\Pages\ListWorkOrders;
@@ -70,6 +71,7 @@ class WorkOrderResource extends Resource
         return [
             RelationManagers\ActivitiesRelationManager::class,
             RelationManagers\WorkersRelationManager::class,
+            ActivityHistoryRelationManager::class,
         ];
     }
 

@@ -4,6 +4,7 @@ namespace App\Filament\Concerns;
 
 use App\Models\Activity;
 use App\Models\Area;
+use App\Models\AuditLog;
 use App\Models\Company;
 use App\Models\Document;
 use App\Models\Equipment;
@@ -87,6 +88,14 @@ trait GloballySearchable
                 'details' => fn (Activity $record): array => [
                     'Tipe Equipment' => $record->equipmentType?->name,
                     'Interval' => $record->interval,
+                ],
+            ],
+            AuditLog::class => [
+                'title' => 'id',
+                'attributes' => ['user_name', 'ip_address', 'auditable_type', 'event'],
+                'details' => fn (AuditLog $record): array => [
+                    'Aksi' => AuditLog::EVENTS[$record->event] ?? $record->event,
+                    'Record' => class_basename($record->auditable_type).' #'.$record->auditable_id,
                 ],
             ],
             Area::class => [
