@@ -47,11 +47,10 @@ class DailyReportController extends Controller
     }
 
     /**
-     * Generate laporan harian housekeeping untuk aplikasi mobile.
+     * Generate laporan harian housekeeping (PDF) untuk aplikasi mobile.
      *
      * Query:
      * - date        : tanggal laporan (default hari ini)
-     * - scope       : housekeeping (default) | all
      * - plan_ids    : daftar plan yang dicetak (opsional, default semua milik user)
      * - work_status : all | done | done_and_in_progress (default all)
      *
@@ -59,6 +58,40 @@ class DailyReportController extends Controller
      * mengunduh laporan ini.
      */
     public function housekeeping(Request $request): Response
+    {
+        $context = $this->reportContext($request);
+
+        if ($context instanceof JsonResponse) {
+            return $context;
+        }
+
+        $report = $context['report'];
+
+        $pdf = Pdf::loadView('pdf.daily-report', [
+            'report' => $report,
+            'scope' => 'housekeeping',
+        ])->setPaper('a4', 'portrait');
+
+        $filename = 'laporan-harian-housekeeping-'.date('Ymd', strtotime($context['date']))
+            .$this->areaPart($report).'.pdf';
+
+        $contents = $pdf->output();
+
+        return response($contents, 200, [
+            'Content-Type' => 'application/pdf',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
+            'Content-Length' => (string) strlen($contents),
+        ]);
+    }
+
+    /**
+     * Validasi hak akses + filter query lalu susun data laporan housekeeping.
+     * Mengembalikan JsonResponse 422 bila laporan belum boleh dibuat
+     * (mis. belum disetujui SPV GOS).
+     *
+     * @return array{report: array, date: string}|JsonResponse
+     */
+    protected function reportContext(Request $request): array|JsonResponse
     {
         /** @var User|null $user */
         $user = $request->user();
@@ -94,15 +127,16 @@ class DailyReportController extends Controller
             ], 422);
         }
 
-        $scope = 'housekeeping';
-
         $report = app(DailyReport::class)->build($date, $planIds, $user, $workStatus);
 
-        $pdf = Pdf::loadView('pdf.daily-report', [
-            'report' => $report,
-            'scope' => $scope,
-        ])->setPaper('a4', 'portrait');
+        return ['report' => $report, 'date' => $date];
+    }
 
+    /**
+     * Potongan nama file berdasarkan area pada laporan.
+     */
+    protected function areaPart(array $report): string
+    {
         $areaSlugs = collect($report['housekeeping']['plan_list'])
             ->map(fn ($plan): ?string => $plan->area?->name)
             ->filter()
@@ -111,21 +145,11 @@ class DailyReportController extends Controller
             ->unique()
             ->values();
 
-        $areaPart = match (true) {
+        return match (true) {
             $areaSlugs->count() === 1 => '-'.$areaSlugs->first(),
             $areaSlugs->count() > 1 => '-semua-area',
             default => '',
         };
-
-        $filename = 'laporan-harian-housekeeping-'.date('Ymd', strtotime($date)).$areaPart.'.pdf';
-
-        $contents = $pdf->output();
-
-        return response($contents, 200, [
-            'Content-Type' => 'application/pdf',
-            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
-            'Content-Length' => (string) strlen($contents),
-        ]);
     }
 
     protected function canAccess(?User $user): bool

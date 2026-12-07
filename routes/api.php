@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\EquipmentController;
 use App\Http\Controllers\Api\FindingController;
 use App\Http\Controllers\Api\HousekeepingAreaController;
 use App\Http\Controllers\Api\HousekeepingDashboardController;
+use App\Http\Controllers\Api\HousekeepingPhotoGridController;
 use App\Http\Controllers\Api\HousekeepingPlanController;
 use App\Http\Controllers\Api\HousekeepingRequestController;
 use App\Http\Controllers\Api\HsseInspectionController;
@@ -97,6 +98,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::delete('/housekeeping-plans/{planId}/manpowers/{manpowerId}', [HousekeepingPlanController::class, 'removeManpower']);
     Route::post('/housekeeping-plans/{planId}/tasks/{taskId}/photos', [HousekeepingPlanController::class, 'uploadTaskPhotos']);
     Route::delete('/housekeeping-plans/{planId}/tasks/{taskId}/photos', [HousekeepingPlanController::class, 'deleteTaskPhoto']);
+    Route::get('/housekeeping-plans/{plan}/photos/grid', [HousekeepingPhotoGridController::class, 'show']);
 
     Route::get('/housekeeping-requests', [HousekeepingRequestController::class, 'index']);
     Route::post('/housekeeping-requests', [HousekeepingRequestController::class, 'store']);
