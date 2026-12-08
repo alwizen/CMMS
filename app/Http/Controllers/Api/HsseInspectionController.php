@@ -95,11 +95,9 @@ class HsseInspectionController extends Controller
             'Anda tidak berhak mengisi item ini.',
         );
 
-        $request->validate([
-            'as_found' => ['sometimes', 'nullable', Rule::in(array_keys(HsseChecklistItem::SCALE_OPTIONS))],
-            'as_left' => ['sometimes', 'nullable', Rule::in(array_keys(HsseChecklistItem::SCALE_OPTIONS))],
+        $request->validate(array_merge([
             'note' => ['sometimes', 'nullable', 'string', 'max:5000'],
-        ]);
+        ], $this->answerRules($item)));
 
         $item->update($request->only(['as_found', 'as_left', 'note']));
 
@@ -180,6 +178,27 @@ class HsseInspectionController extends Controller
             'message' => 'Foto berhasil dihapus.',
             'data' => new HsseInspectionItemResource($item),
         ]);
+    }
+
+    /**
+     * Aturan validasi jawaban sesuai tipe checklist item: kualitatif memakai
+     * skala 0/1/4, kuantitatif memakai angka bebas (boleh di luar ambang).
+     *
+     * @return array<string, array<int, mixed>>
+     */
+    protected function answerRules(HsseInspectionItem $item): array
+    {
+        if ($item->isQuantitative()) {
+            return [
+                'as_found' => ['sometimes', 'nullable', 'numeric'],
+                'as_left' => ['sometimes', 'nullable', 'numeric'],
+            ];
+        }
+
+        return [
+            'as_found' => ['sometimes', 'nullable', Rule::in(array_keys(HsseChecklistItem::SCALE_OPTIONS))],
+            'as_left' => ['sometimes', 'nullable', Rule::in(array_keys(HsseChecklistItem::SCALE_OPTIONS))],
+        ];
     }
 
     /**

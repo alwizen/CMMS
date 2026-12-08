@@ -34,7 +34,8 @@ class HsseKpiCalculator
         $inspections = HsseMonthlyInspection::query()
             ->whereBetween('period', [$fromPeriod, $toPeriod])
             ->with([
-                'items:id,hsse_monthly_inspection_id,regu_id,as_found,as_left,photos',
+                'items:id,hsse_monthly_inspection_id,hsse_checklist_item_id,regu_id,as_found,as_left,photos',
+                'items.checklistItem:id,answer_type,optimum,minimum,maximum,unit',
             ])
             ->get();
 
@@ -92,7 +93,7 @@ class HsseKpiCalculator
 
             $result->context = [
                 'total_items' => $items->count(),
-                'filled_items' => $items->filter(fn (HsseInspectionItem $item): bool => filled($item->as_found) && filled($item->as_left))->count(),
+                'filled_items' => $items->filter(fn (HsseInspectionItem $item): bool => $item->isFilled())->count(),
                 'inspections' => $reguInspections->count(),
                 'final_approved' => $reguInspections->filter(fn (HsseMonthlyInspection $inspection): bool => $inspection->isFinalApproved())->count(),
             ];
@@ -114,7 +115,7 @@ class HsseKpiCalculator
         $values = array_fill_keys(array_keys($metrics), null);
 
         $total = $items->count();
-        $filled = $items->filter(fn (HsseInspectionItem $item): bool => filled($item->as_found) && filled($item->as_left));
+        $filled = $items->filter(fn (HsseInspectionItem $item): bool => $item->isFilled());
 
         if ($total > 0) {
             $values['item_completion_rate'] = round($filled->count() / $total * 100, 1);
@@ -126,7 +127,7 @@ class HsseKpiCalculator
             $withPhoto = $filled->filter(fn (HsseInspectionItem $item): bool => count($item->photos ?? []) > 0)->count();
             $values['documentation_compliance'] = round($withPhoto / $filledCount * 100, 1);
 
-            $abnormal = $filled->filter(fn (HsseInspectionItem $item): bool => (string) $item->as_left === '4')->count();
+            $abnormal = $filled->filter(fn (HsseInspectionItem $item): bool => $item->isAbnormal())->count();
             $values['abnormal_rate'] = round($abnormal / $filledCount * 100, 1);
         }
 

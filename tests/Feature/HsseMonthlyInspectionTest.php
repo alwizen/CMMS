@@ -186,6 +186,49 @@ class HsseMonthlyInspectionTest extends TestCase
         ])->assertStatus(422)->assertJsonValidationErrors(['as_found', 'as_left']);
     }
 
+    public function test_quantitative_item_accepts_numeric_answer_via_api(): void
+    {
+        $this->type->checklistItems()->where('name', 'KOROSI')->update([
+            'answer_type' => 'quantitative',
+            'unit' => 'mm',
+            'minimum' => 1,
+            'maximum' => 5,
+        ]);
+
+        $inspection = $this->generate();
+        $memberA = $this->makeUser('hsse', $this->reguA);
+
+        $item = HsseInspectionItem::query()
+            ->where('hsse_monthly_inspection_id', $inspection->id)
+            ->where('hsse_equipment_id', $this->equipmentA->id)
+            ->whereHas('checklistItem', fn ($q) => $q->where('name', 'KOROSI'))
+            ->firstOrFail();
+
+        Sanctum::actingAs($memberA, ['*']);
+
+        $this->putJson("/api/hsse/inspections/{$inspection->id}/items/{$item->id}", [
+            'as_found' => '4.5',
+            'as_left' => '6.2',
+            'note' => 'Di luar ambang',
+        ])
+            ->assertOk()
+            ->assertJsonPath('data.answer_type', 'quantitative')
+            ->assertJsonPath('data.is_quantitative', true)
+            ->assertJsonPath('data.as_left', '6.2')
+            ->assertJsonPath('data.is_abnormal', true)
+            ->assertJsonPath('data.checklist_item.unit', 'mm');
+
+        $item->refresh();
+        $this->assertSame('4.5', $item->as_found);
+        $this->assertSame('6.2', $item->as_left);
+        $this->assertTrue($item->executed);
+
+        // Nilai non-angka ditolak untuk item kuantitatif.
+        $this->putJson("/api/hsse/inspections/{$inspection->id}/items/{$item->id}", [
+            'as_found' => 'abc',
+        ])->assertStatus(422)->assertJsonValidationErrors(['as_found']);
+    }
+
     public function test_hsse_member_only_sees_items_of_own_regu(): void
     {
         $inspection = $this->generate();
@@ -475,6 +518,44 @@ class HsseMonthlyInspectionTest extends TestCase
             ->assertOk()
             ->assertCanSeeTableRecords([$item])
             ->assertCanNotSeeTableRecords([$otherReguItem]);
+    }
+
+    public function test_app_panel_can_fill_quantitative_item_with_numeric_value(): void
+    {
+        $this->type->checklistItems()->where('name', 'KOROSI')->update([
+            'answer_type' => 'quantitative',
+            'unit' => 'mm',
+            'minimum' => 1,
+            'maximum' => 5,
+        ]);
+
+        $inspection = $this->generate();
+        $memberA = $this->makeUser('hsse', $this->reguA);
+
+        Filament::setCurrentPanel(Filament::getPanel('app'));
+        $this->actingAs($memberA);
+
+        $item = HsseInspectionItem::query()
+            ->where('hsse_monthly_inspection_id', $inspection->id)
+            ->where('hsse_equipment_id', $this->equipmentA->id)
+            ->whereHas('checklistItem', fn ($q) => $q->where('name', 'KOROSI'))
+            ->firstOrFail();
+
+        Livewire::test(AppItemsRelationManager::class, [
+            'ownerRecord' => $inspection,
+            'pageClass' => AppViewInspection::class,
+        ])
+            ->callTableAction('edit', $item, data: [
+                'as_found' => '4.5',
+                'as_left' => '6.2',
+                'photos' => [],
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $item->refresh();
+        $this->assertSame('4.5', $item->as_found);
+        $this->assertSame('6.2', $item->as_left);
+        $this->assertTrue($item->executed);
     }
 
     public function test_progress_counts_only_fully_filled_items(): void
