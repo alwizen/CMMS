@@ -23,9 +23,43 @@ class HsseChecklistItem extends Model
         '4' => '4 - Ditemukan kondisi/fungsi abnormal atau kotoran',
     ];
 
+    /**
+     * Tipe pekerjaan checklist HSSE (sama dengan Maintenance Checklist).
+     *
+     * @var array<string, string>
+     */
+    public const TYPES = [
+        'maintenance' => 'Maintenance',
+        'inspection' => 'Inspection',
+        'testing' => 'Testing',
+        'visual_check' => 'Visual Check',
+        'measurement' => 'Measurement',
+        'lubrication' => 'Lubrication',
+        'cleaning' => 'Cleaning',
+        'calibration' => 'Calibration',
+        'replacement' => 'Replacement',
+    ];
+
+    /**
+     * Tipe jawaban: kualitatif (skala kondisi) atau kuantitatif (angka).
+     *
+     * @var array<string, string>
+     */
+    public const ANSWER_TYPES = [
+        'qualitative' => 'Qualitative',
+        'quantitative' => 'Quantitative',
+    ];
+
     protected $fillable = [
         'hsse_equipment_type_id',
         'name',
+        'type',
+        'answer_type',
+        'reference',
+        'optimum',
+        'minimum',
+        'maximum',
+        'unit',
         'sort_order',
         'is_active',
     ];

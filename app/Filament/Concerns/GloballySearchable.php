@@ -14,6 +14,7 @@ use App\Models\HousekeepingManpower;
 use App\Models\HousekeepingPlan;
 use App\Models\HousekeepingRequest;
 use App\Models\HousekeepingTask;
+use App\Models\HsseChecklistItem;
 use App\Models\HsseEquipment;
 use App\Models\HsseEquipmentType;
 use App\Models\HsseMonthlyInspection;
@@ -206,6 +207,16 @@ trait GloballySearchable
                     'Tipe' => $record->equipmentType?->name,
                     'Area' => $record->area?->name,
                     'Regu' => $record->regu?->name,
+                ],
+            ],
+            HsseChecklistItem::class => [
+                'title' => 'name',
+                'attributes' => ['name', 'type', 'answer_type', 'reference', 'equipmentType.name'],
+                'relations' => ['equipmentType'],
+                'details' => fn (HsseChecklistItem $record): array => [
+                    'Tipe Equipment' => $record->equipmentType?->name,
+                    'Tipe' => HsseChecklistItem::TYPES[$record->type] ?? $record->type,
+                    'Tipe Jawaban' => HsseChecklistItem::ANSWER_TYPES[$record->answer_type] ?? $record->answer_type,
                 ],
             ],
             HsseEquipmentType::class => [
