@@ -9,6 +9,7 @@ use App\Filament\Imports\EquipmentTypeImporter;
 use App\Filament\Imports\HousekeepingAreaImporter;
 use App\Filament\Imports\HousekeepingManpowerImporter;
 use App\Filament\Imports\HousekeepingTaskImporter;
+use App\Filament\Imports\HsseChecklistItemImporter;
 use App\Filament\Imports\HsseEquipmentImporter;
 use App\Filament\Imports\HsseEquipmentTypeImporter;
 use App\Models\Activity;
@@ -20,6 +21,7 @@ use App\Models\HousekeepingArea;
 use App\Models\HousekeepingFacility;
 use App\Models\HousekeepingManpower;
 use App\Models\HousekeepingTask;
+use App\Models\HsseChecklistItem;
 use App\Models\HsseEquipment;
 use App\Models\HsseEquipmentType;
 use App\Models\Regu;
@@ -468,9 +470,64 @@ class ImporterTest extends TestCase
         $this->assertSame('Update', HsseEquipment::where('code', 'No. 1')->value('description'));
     }
 
+    public function test_hsse_checklist_item_import_resolves_type_and_updates_by_name(): void
+    {
+        $this->runImport(HsseEquipmentTypeImporter::class, [
+            ['code' => 'hidrant', 'name' => 'HIDRANT'],
+        ]);
+
+        $type = HsseEquipmentType::where('code', 'hidrant')->firstOrFail();
+
+        $this->runImport(HsseChecklistItemImporter::class, [
+            [
+                'hsse_equipment_type_id' => 'hidrant',
+                'name' => 'KOROSI',
+                'type' => 'visual_check',
+                'answer_type' => 'qualitative',
+                'is_active' => '1',
+            ],
+            [
+                'hsse_equipment_type_id' => 'HIDRANT',
+                'name' => 'TEKANAN',
+                'type' => 'measurement',
+                'answer_type' => 'Quantitative',
+                'reference' => 'Standar internal',
+                'optimum' => '4.5',
+                'minimum' => '3.5',
+                'maximum' => '5.5',
+                'unit' => 'bar',
+                'is_active' => 'aktif',
+            ],
+        ]);
+
+        $this->assertSame(2, HsseChecklistItem::where('hsse_equipment_type_id', $type->id)->count());
+        $this->assertDatabaseHas('hsse_checklist_items', [
+            'hsse_equipment_type_id' => $type->id,
+            'name' => 'TEKANAN',
+            'type' => 'measurement',
+            'answer_type' => 'quantitative',
+            'unit' => 'bar',
+        ]);
+
+        // Import ulang (kunci: tipe equipment + nama) memperbarui, bukan menduplikasi.
+        $this->runImport(HsseChecklistItemImporter::class, [
+            [
+                'hsse_equipment_type_id' => 'hidrant',
+                'name' => 'KOROSI',
+                'type' => 'inspection',
+                'answer_type' => 'qualitative',
+                'is_active' => '0',
+            ],
+        ]);
+
+        $this->assertSame(2, HsseChecklistItem::where('hsse_equipment_type_id', $type->id)->count());
+        $this->assertSame('inspection', HsseChecklistItem::where('name', 'KOROSI')->value('type'));
+        $this->assertFalse((bool) HsseChecklistItem::where('name', 'KOROSI')->value('is_active'));
+    }
+
     public function test_hsse_importers_have_example_columns(): void
     {
-        foreach ([HsseEquipmentTypeImporter::class, HsseEquipmentImporter::class] as $importer) {
+        foreach ([HsseEquipmentTypeImporter::class, HsseEquipmentImporter::class, HsseChecklistItemImporter::class] as $importer) {
             $columns = $importer::getColumns();
             $this->assertNotEmpty($columns);
 
@@ -495,6 +552,7 @@ class ImporterTest extends TestCase
         $cases = [
             HsseEquipmentTypeImporter::class => storage_path('app/hsse_equipment_types_sample.csv'),
             HsseEquipmentImporter::class => storage_path('app/hsse_equipment_sample.csv'),
+            HsseChecklistItemImporter::class => storage_path('app/hsse_checklist_items_sample.csv'),
         ];
 
         foreach ($cases as $importer => $path) {

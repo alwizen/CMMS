@@ -2,11 +2,13 @@
 
 namespace App\Filament\Resources\HsseEquipmentTypes\RelationManagers;
 
+use App\Models\HsseChecklistItem;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -46,6 +48,16 @@ class ChecklistItemsRelationManager extends RelationManager
                     ->label('Nama Item')
                     ->required()
                     ->placeholder('e.g., RETAKAN, KOROSI, CAT, GREASING'),
+                Select::make('type')
+                    ->label('Tipe')
+                    ->options(HsseChecklistItem::TYPES)
+                    ->default('inspection')
+                    ->required(),
+                Select::make('answer_type')
+                    ->label('Tipe Jawaban')
+                    ->options(HsseChecklistItem::ANSWER_TYPES)
+                    ->default('qualitative')
+                    ->required(),
                 Toggle::make('is_active')
                     ->label('Aktif')
                     ->default(true),
@@ -62,6 +74,14 @@ class ChecklistItemsRelationManager extends RelationManager
                     ->label('Nama Item')
                     ->searchable()
                     ->sortable(),
+                TextColumn::make('type')
+                    ->label('Tipe')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => HsseChecklistItem::TYPES[$state] ?? ucfirst(str_replace('_', ' ', $state))),
+                TextColumn::make('answer_type')
+                    ->label('Tipe Jawaban')
+                    ->badge()
+                    ->formatStateUsing(fn (string $state): string => HsseChecklistItem::ANSWER_TYPES[$state] ?? ucfirst($state)),
                 IconColumn::make('is_active')
                     ->label('Aktif')
                     ->boolean(),
