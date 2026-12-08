@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -72,6 +73,40 @@ class HsseChecklistItem extends Model
     public function equipmentType(): BelongsTo
     {
         return $this->belongsTo(HsseEquipmentType::class, 'hsse_equipment_type_id');
+    }
+
+    /**
+     * Nilai ambang disimpan sebagai decimal(12,3); tampilkan tanpa nol berlebih
+     * agar konsisten di web & aplikasi (mis. 10000.000 -> 10000).
+     */
+    protected function optimum(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value): ?string => static::trimDecimal($value));
+    }
+
+    protected function minimum(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value): ?string => static::trimDecimal($value));
+    }
+
+    protected function maximum(): Attribute
+    {
+        return Attribute::make(get: fn (?string $value): ?string => static::trimDecimal($value));
+    }
+
+    protected static function trimDecimal(?string $value): ?string
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_numeric($value) || ! str_contains($value, '.')) {
+            return $value;
+        }
+
+        $trimmed = rtrim(rtrim($value, '0'), '.');
+
+        return $trimmed === '' || $trimmed === '-' ? '0' : $trimmed;
     }
 
     /**
