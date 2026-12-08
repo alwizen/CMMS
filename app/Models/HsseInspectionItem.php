@@ -33,9 +33,61 @@ class HsseInspectionItem extends Model
     protected static function booted(): void
     {
         static::saving(function (HsseInspectionItem $item): void {
-            // Item dianggap tereksekusi bila kedua sisi sudah diisi.
-            $item->executed = filled($item->as_found) && filled($item->as_left);
+            // Item dianggap tereksekusi bila jawaban sebelum & sesudah sudah diisi,
+            // baik berupa skala kualitatif maupun nilai kuantitatif.
+            $item->executed = $item->isFilled();
         });
+    }
+
+    /**
+     * Tipe jawaban item mengikuti master checklist-nya (default kualitatif).
+     */
+    public function answerType(): string
+    {
+        return $this->checklistItem?->answer_type ?: 'qualitative';
+    }
+
+    public function isQuantitative(): bool
+    {
+        return $this->answerType() === 'quantitative';
+    }
+
+    /**
+     * Kedua sisi (As Found & As Left) sudah terisi.
+     */
+    public function isFilled(): bool
+    {
+        return filled($this->as_found) && filled($this->as_left);
+    }
+
+    /**
+     * Item dianggap abnormal bila hasil akhir di luar ambang batas
+     * (kuantitatif) atau bernilai 4 (kualitatif).
+     */
+    public function isAbnormal(): bool
+    {
+        return $this->isFilled() && $this->isValueAbnormal($this->as_left);
+    }
+
+    /**
+     * Cek satu nilai jawaban terhadap definisi abnormal tipe checklist.
+     */
+    public function isValueAbnormal(?string $value): bool
+    {
+        if (! $this->isQuantitative()) {
+            return (string) $value === '4';
+        }
+
+        if (! is_numeric($value)) {
+            return false;
+        }
+
+        $number = (float) $value;
+        $minimum = $this->checklistItem?->minimum;
+        $maximum = $this->checklistItem?->maximum;
+
+        return ($minimum !== null && $number < (float) $minimum)
+            || ($maximum !== null && $number > (float) $maximum);
     }
 
     public function inspection(): BelongsTo

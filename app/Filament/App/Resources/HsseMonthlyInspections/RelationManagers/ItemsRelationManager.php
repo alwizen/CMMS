@@ -12,6 +12,7 @@ use Filament\Actions\EditAction;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
@@ -45,33 +46,96 @@ class ItemsRelationManager extends RelationManager
         return $schema
             ->components([
                 Section::make('Hasil Pemeriksaan')
-                    ->description('Pilih skala 0/1/4 untuk kondisi sebelum (As Found) dan sesudah (As Left).')
-                    ->schema([
-                        Select::make('as_found')
-                            ->label('As Found (sebelum)')
-                            ->options(HsseChecklistItem::scaleOptions())
-                            ->nullable(),
-                        Select::make('as_left')
-                            ->label('As Left (sesudah)')
-                            ->options(HsseChecklistItem::scaleOptions())
-                            ->nullable(),
-                        Textarea::make('note')
-                            ->label('Keterangan')
-                            ->nullable()
-                            ->columnSpanFull(),
-                        FileUpload::make('photos')
-                            ->label('Foto Dokumentasi (opsional, maks. 3)')
-                            ->multiple()
-                            ->maxFiles(3)
-                            ->image()
-                            ->disk(Media::disk())
-                            ->directory('hsse-inspection-items')
-                            ->saveUploadedFileUsing(ImageCompressor::storeFilamentUpload(...))
-                            ->reorderable()
-                            ->columnSpanFull(),
-                    ])
+                    ->schema($this->resultFields(null))
                     ->columns(2),
             ]);
+    }
+
+    /**
+     * Field jawaban menyesuaikan tipe checklist item: skala 0/1/4 untuk
+     * kualitatif, isian angka (+ satuan & ambang) untuk kuantitatif.
+     *
+     * @return array<int, mixed>
+     */
+    protected function resultFields(?HsseInspectionItem $record): array
+    {
+        $answerFields = $record?->isQuantitative()
+            ? $this->quantitativeFields($record)
+            : $this->qualitativeFields();
+
+        return [
+            ...$answerFields,
+            Textarea::make('note')
+                ->label('Keterangan')
+                ->nullable()
+                ->columnSpanFull(),
+            FileUpload::make('photos')
+                ->label('Foto Dokumentasi (opsional, maks. 3)')
+                ->multiple()
+                ->maxFiles(3)
+                ->image()
+                ->disk(Media::disk())
+                ->directory('hsse-inspection-items')
+                ->saveUploadedFileUsing(ImageCompressor::storeFilamentUpload(...))
+                ->reorderable()
+                ->columnSpanFull(),
+        ];
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    protected function quantitativeFields(HsseInspectionItem $record): array
+    {
+        $unit = $record->checklistItem?->unit;
+        $threshold = $this->thresholdText($record->checklistItem);
+
+        return [
+            TextInput::make('as_found')
+                ->label('As Found (sebelum)')
+                ->numeric()
+                ->nullable()
+                ->suffix($unit)
+                ->helperText($threshold),
+            TextInput::make('as_left')
+                ->label('As Left (sesudah)')
+                ->numeric()
+                ->nullable()
+                ->suffix($unit)
+                ->helperText($threshold),
+        ];
+    }
+
+    /**
+     * @return array<int, mixed>
+     */
+    protected function qualitativeFields(): array
+    {
+        return [
+            Select::make('as_found')
+                ->label('As Found (sebelum)')
+                ->options(HsseChecklistItem::scaleOptions())
+                ->nullable(),
+            Select::make('as_left')
+                ->label('As Left (sesudah)')
+                ->options(HsseChecklistItem::scaleOptions())
+                ->nullable(),
+        ];
+    }
+
+    protected function thresholdText(?HsseChecklistItem $item): ?string
+    {
+        if ($item === null) {
+            return null;
+        }
+
+        $parts = array_filter([
+            $item->optimum !== null ? 'Optimum '.$item->optimum : null,
+            $item->minimum !== null ? 'Min '.$item->minimum : null,
+            $item->maximum !== null ? 'Max '.$item->maximum : null,
+        ]);
+
+        return $parts === [] ? null : implode(' • ', $parts);
     }
 
     public function table(Table $table): Table
@@ -92,11 +156,13 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('as_found')
                     ->label('As Found')
                     ->badge()
-                    ->color(fn (?string $state): string => $this->scaleColor($state)),
+                    ->formatStateUsing(fn (?string $state, HsseInspectionItem $record): string => $this->answerLabel($state, $record))
+                    ->color(fn (?string $state, HsseInspectionItem $record): string => $this->answerColor($state, $record)),
                 TextColumn::make('as_left')
                     ->label('As Left')
                     ->badge()
-                    ->color(fn (?string $state): string => $this->scaleColor($state)),
+                    ->formatStateUsing(fn (?string $state, HsseInspectionItem $record): string => $this->answerLabel($state, $record))
+                    ->color(fn (?string $state, HsseInspectionItem $record): string => $this->answerColor($state, $record)),
                 TextColumn::make('photos')
                     ->label('Foto')
                     ->badge()
@@ -122,6 +188,11 @@ class ItemsRelationManager extends RelationManager
                 EditAction::make()
                     ->label('Isi')
                     ->visible(fn (HsseInspectionItem $record): bool => HsseVisibility::canFillItem($record, auth()->user()))
+                    ->schema(fn (HsseInspectionItem $record): array => [
+                        Section::make('Hasil Pemeriksaan')
+                            ->schema($this->resultFields($record))
+                            ->columns(2),
+                    ])
                     ->after(function (): void {
                         Notification::make()
                             ->title('Checklist disimpan')
@@ -129,6 +200,34 @@ class ItemsRelationManager extends RelationManager
                             ->send();
                     }),
             ]);
+    }
+
+    protected function answerLabel(?string $state, HsseInspectionItem $record): string
+    {
+        if ($record->isQuantitative()) {
+            if (blank($state)) {
+                return '-';
+            }
+
+            $unit = $record->checklistItem?->unit;
+
+            return blank($unit) ? $state : $state.' '.$unit;
+        }
+
+        return $state ?? '-';
+    }
+
+    protected function answerColor(?string $state, HsseInspectionItem $record): string
+    {
+        if ($record->isQuantitative()) {
+            if (blank($state)) {
+                return 'gray';
+            }
+
+            return $record->isValueAbnormal($state) ? 'danger' : 'success';
+        }
+
+        return $this->scaleColor($state);
     }
 
     protected function scaleColor(?string $state): string

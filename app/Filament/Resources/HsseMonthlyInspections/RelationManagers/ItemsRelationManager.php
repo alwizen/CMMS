@@ -8,6 +8,7 @@ use App\Models\HsseInspectionItem;
 use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
@@ -36,22 +37,72 @@ class ItemsRelationManager extends RelationManager
         return $schema
             ->components([
                 Section::make('Hasil Pemeriksaan')
-                    ->schema([
-                        Select::make('as_found')
-                            ->label('As Found (sebelum)')
-                            ->options(HsseChecklistItem::scaleOptions())
-                            ->nullable(),
-                        Select::make('as_left')
-                            ->label('As Left (sesudah)')
-                            ->options(HsseChecklistItem::scaleOptions())
-                            ->nullable(),
-                        Textarea::make('note')
-                            ->label('Keterangan')
-                            ->nullable()
-                            ->columnSpanFull(),
-                    ])
+                    ->schema($this->resultFields(null))
                     ->columns(2),
             ]);
+    }
+
+    /**
+     * Field jawaban menyesuaikan tipe checklist item: skala 0/1/4 untuk
+     * kualitatif, isian angka (+ satuan & ambang) untuk kuantitatif.
+     *
+     * @return array<int, mixed>
+     */
+    protected function resultFields(?HsseInspectionItem $record): array
+    {
+        if ($record?->isQuantitative()) {
+            $unit = $record->checklistItem?->unit;
+            $threshold = $this->thresholdText($record->checklistItem);
+
+            return [
+                TextInput::make('as_found')
+                    ->label('As Found (sebelum)')
+                    ->numeric()
+                    ->nullable()
+                    ->suffix($unit)
+                    ->helperText($threshold),
+                TextInput::make('as_left')
+                    ->label('As Left (sesudah)')
+                    ->numeric()
+                    ->nullable()
+                    ->suffix($unit)
+                    ->helperText($threshold),
+                Textarea::make('note')
+                    ->label('Keterangan')
+                    ->nullable()
+                    ->columnSpanFull(),
+            ];
+        }
+
+        return [
+            Select::make('as_found')
+                ->label('As Found (sebelum)')
+                ->options(HsseChecklistItem::scaleOptions())
+                ->nullable(),
+            Select::make('as_left')
+                ->label('As Left (sesudah)')
+                ->options(HsseChecklistItem::scaleOptions())
+                ->nullable(),
+            Textarea::make('note')
+                ->label('Keterangan')
+                ->nullable()
+                ->columnSpanFull(),
+        ];
+    }
+
+    protected function thresholdText(?HsseChecklistItem $item): ?string
+    {
+        if ($item === null) {
+            return null;
+        }
+
+        $parts = array_filter([
+            $item->optimum !== null ? 'Optimum '.$item->optimum : null,
+            $item->minimum !== null ? 'Min '.$item->minimum : null,
+            $item->maximum !== null ? 'Max '.$item->maximum : null,
+        ]);
+
+        return $parts === [] ? null : implode(' • ', $parts);
     }
 
     public function table(Table $table): Table
@@ -79,11 +130,13 @@ class ItemsRelationManager extends RelationManager
                 TextColumn::make('as_found')
                     ->label('As Found')
                     ->badge()
-                    ->color(fn (?string $state): string => $this->scaleColor($state)),
+                    ->formatStateUsing(fn (?string $state, HsseInspectionItem $record): string => $this->answerLabel($state, $record))
+                    ->color(fn (?string $state, HsseInspectionItem $record): string => $this->answerColor($state, $record)),
                 TextColumn::make('as_left')
                     ->label('As Left')
                     ->badge()
-                    ->color(fn (?string $state): string => $this->scaleColor($state)),
+                    ->formatStateUsing(fn (?string $state, HsseInspectionItem $record): string => $this->answerLabel($state, $record))
+                    ->color(fn (?string $state, HsseInspectionItem $record): string => $this->answerColor($state, $record)),
                 TextColumn::make('note')
                     ->label('Keterangan')
                     ->limit(30)
@@ -105,8 +158,41 @@ class ItemsRelationManager extends RelationManager
             ])
             ->recordActions([
                 EditAction::make()
-                    ->visible(fn (HsseInspectionItem $record): bool => ! $record->inspection?->isFinalApproved()),
+                    ->visible(fn (HsseInspectionItem $record): bool => ! $record->inspection?->isFinalApproved())
+                    ->schema(fn (HsseInspectionItem $record): array => [
+                        Section::make('Hasil Pemeriksaan')
+                            ->schema($this->resultFields($record))
+                            ->columns(2),
+                    ]),
             ]);
+    }
+
+    protected function answerLabel(?string $state, HsseInspectionItem $record): string
+    {
+        if ($record->isQuantitative()) {
+            if (blank($state)) {
+                return '-';
+            }
+
+            $unit = $record->checklistItem?->unit;
+
+            return blank($unit) ? $state : $state.' '.$unit;
+        }
+
+        return $state ?? '-';
+    }
+
+    protected function answerColor(?string $state, HsseInspectionItem $record): string
+    {
+        if ($record->isQuantitative()) {
+            if (blank($state)) {
+                return 'gray';
+            }
+
+            return $record->isValueAbnormal($state) ? 'danger' : 'success';
+        }
+
+        return $this->scaleColor($state);
     }
 
     protected function scaleColor(?string $state): string
