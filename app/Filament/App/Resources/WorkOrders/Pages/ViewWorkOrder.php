@@ -38,6 +38,12 @@ class ViewWorkOrder extends ViewRecord
     protected function getHeaderActions(): array
     {
         return [
+            Action::make('print')
+                ->label('Cetak WO')
+                ->icon(Heroicon::OutlinedPrinter)
+                ->color('gray')
+                ->url(fn (): string => route('work-orders.print.pdf', $this->record))
+                ->openUrlInNewTab(),
             Action::make('report')
                 ->label('Generate Laporan')
                 ->icon(Heroicon::OutlinedDocumentArrowDown)
