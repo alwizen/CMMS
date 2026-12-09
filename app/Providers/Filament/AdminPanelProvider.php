@@ -8,9 +8,6 @@ use App\Http\Middleware\AuthenticatePanel;
 use BezhanSalleh\FilamentShield\FilamentShieldPlugin;
 use Elemind\PressFilamentTheme\Enums\PressVariant;
 use Elemind\PressFilamentTheme\PressFilamentTheme;
-use Filament\Enums\DatabaseNotificationsPosition;
-use Filament\Enums\GlobalSearchPosition;
-use Filament\Enums\UserMenuPosition;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
@@ -37,10 +34,6 @@ class AdminPanelProvider extends PanelProvider
         return $panel
             ->default()
             ->maxContentWidth(Width::Full)
-            // ->globalSearch(position: GlobalSearchPosition::Sidebar)
-            // ->databaseNotifications(position: DatabaseNotificationsPosition::Sidebar)
-            // ->topbar(false)
-            // ->userMenu(position: UserMenuPosition::Sidebar)
             ->globalSearchKeyBindings(['command+k', 'ctrl+k'])
             ->databaseNotifications()
             ->sidebarCollapsibleOnDesktop()
@@ -51,12 +44,12 @@ class AdminPanelProvider extends PanelProvider
             ->darkMode(false)
             ->favicon(asset('img/fav.svg'))
             ->brandLogoHeight('2.8rem')
-            ->login(fn() => redirect('/login'))
+            ->login(fn () => redirect('/login'))
             ->colors([
                 'primary' => Color::Blue,
             ])
             ->plugin(
-                PressFilamentTheme::make()->runtimeSwitch([PressVariant::Telex, PressVariant::Broadsheet, PressVariant::Gutter, PressVariant::Vellum])->rail(false)
+                PressFilamentTheme::make()->runtimeSwitch([PressVariant::Telex, PressVariant::Broadsheet, PressVariant::Gutter])->rail(false)
             )
 
             // Didaftarkan sebelum discovery agar urutan sidebar mengikuti daftar ini.
@@ -96,16 +89,30 @@ class AdminPanelProvider extends PanelProvider
             ])
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_BEFORE,
-                fn() => view('filament.auth.login-background'),
+                fn () => view('filament.auth.login-background'),
             )
             ->renderHook(
                 PanelsRenderHook::AUTH_LOGIN_FORM_AFTER,
-                fn() => view('filament.auth.login-footer'),
+                fn () => view('filament.auth.login-footer'),
             )
             ->renderHook(
                 PanelsRenderHook::STYLES_AFTER,
                 function (): HtmlString {
-                    if (filament('press-filament-theme')->resolveVariant() !== PressVariant::Telex) {
+                    $variant = filament('press-filament-theme')->resolveVariant();
+
+                    if ($variant === PressVariant::Broadsheet) {
+                        return new HtmlString(<<<'HTML'
+                            <link rel="stylesheet" href="https://fonts.bunny.net/css?family=plus-jakarta-sans:400,500,600,700&display=swap" data-navigate-track />
+                            <style data-press-broadsheet-heading>
+                                :root:root {
+                                    --press-font-serif: 'Plus Jakarta Sans', ui-sans-serif, system-ui;
+                                    --press-font-heading: var(--press-font-serif);
+                                }
+                            </style>
+                            HTML);
+                    }
+
+                    if ($variant !== PressVariant::Telex) {
                         return new HtmlString('');
                     }
 
