@@ -12,6 +12,7 @@ use App\Http\Controllers\HousekeepingPlanReportPdfController;
 use App\Http\Controllers\HsseMonthlyReportPdfController;
 use App\Http\Controllers\MaintenanceHistoryPdfController;
 use App\Http\Controllers\WorkOrderReportPdfController;
+use App\Http\Controllers\WorkOrderSheetPdfController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -65,6 +66,9 @@ Route::middleware(['auth'])->group(function () {
 
     Route::get('/work-orders/{workOrder}/report/pdf', WorkOrderReportPdfController::class)
         ->name('work-orders.report.pdf');
+
+    Route::get('/work-orders/{workOrder}/print/pdf', WorkOrderSheetPdfController::class)
+        ->name('work-orders.print.pdf');
 
     Route::get('/hsse-inspections/{inspection}/report/pdf', HsseMonthlyReportPdfController::class)
         ->name('hsse-inspections.report.pdf');

@@ -96,6 +96,31 @@ class WorkOrderReportTest extends TestCase
             ->assertForbidden();
     }
 
+    public function test_work_order_can_be_printed_at_any_status(): void
+    {
+        $this->workOrder->update(['status' => WorkOrder::STATUSES['In Progress']]);
+
+        $this->actingAs($this->technician);
+
+        $response = $this->get(route('work-orders.print.pdf', $this->workOrder));
+
+        $response->assertOk();
+        $response->assertHeader('content-type', 'application/pdf');
+        $response->assertHeader(
+            'content-disposition',
+            'inline; filename=WO-WO-2026-0001.pdf',
+        );
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
+
+    public function test_unrelated_user_cannot_print_work_order(): void
+    {
+        $this->actingAs($this->other);
+
+        $this->get(route('work-orders.print.pdf', $this->workOrder))
+            ->assertForbidden();
+    }
+
     public function test_report_is_available_via_web_route_for_authenticated_user(): void
     {
         $this->actingAs($this->technician);
